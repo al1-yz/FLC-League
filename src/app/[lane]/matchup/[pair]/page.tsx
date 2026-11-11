@@ -59,13 +59,16 @@ export default async function MatchupPage({
         <h1 className="reveal mt-4 text-6xl font-light uppercase tracking-[0.22em] text-ink md:text-7xl" style={{ "--i": 1 } as React.CSSProperties}>
           {you.name} <span className="text-blush-400">vs</span> {opponent.name}
         </h1>
-        {view.switchTo && (
-          <p className="reveal mt-4" style={{ "--i": 2 } as React.CSSProperties}>
+        <p className="reveal mt-4 flex flex-wrap gap-3" style={{ "--i": 2 } as React.CSSProperties}>
+          <Link href={`/${view.key.replace("/", "/matchup/")}/brief?as=${you.id}`} className="glass-pill">
+            Before the game ⚡
+          </Link>
+          {view.switchTo && (
             <Link href={`/${view.key.replace("/", "/matchup/")}?as=${view.switchTo}`} className="glass-pill">
               See it as {opponent.name} ⇄
             </Link>
-          </p>
-        )}
+          )}
+        </p>
         <dl className="reveal mt-8 grid max-w-3xl grid-cols-2 gap-x-10 gap-y-3 text-sm md:grid-cols-4" style={{ "--i": 2 } as React.CSSProperties}>
           <Spec label="You" value={you.name} />
           <Spec label="Archetype" value={youProfile.primaryArchetype ?? "—"} />

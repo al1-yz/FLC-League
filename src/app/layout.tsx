@@ -30,6 +30,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         })),
       ),
     ),
+    ...lanes.flatMap((lane) =>
+      kb.focusChampions(lane).flatMap((c) =>
+        kb.matchupsFor(c.id, lane).map((m) => ({
+          label: `${c.name} vs ${m.opponent.name}`,
+          hint: "Before the game",
+          href: `/${m.key.replace("/", "/matchup/")}/brief?as=${c.id}`,
+          icon: m.opponent.icon,
+        })),
+      ),
+    ),
     ...kb.concepts().map((c) => ({ label: c.name, hint: "Concept", href: `/concepts/${c.id}` })),
     ...kb.archetypeMatchups().map((a) => ({ label: `${a.names[0]} vs ${a.names[1]}`, hint: `${laneName[a.lane]} · Archetypes`, href: `/archetypes/${a.key}` })),
     ...lanes.map((lane) => ({ label: `${laneName[lane]} lane`, hint: "Lane", href: `/${lane}` })),
