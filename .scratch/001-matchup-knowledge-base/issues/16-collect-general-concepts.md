@@ -10,3 +10,7 @@
 - [ ] "Applied in" links from Orianna vs Syndra work both ways
 - [ ] Every Insight reviewed by the user
 - [ ] Content exists only in the private Content Repository
+
+## Comments
+
+- 2026-11-11 (Claude): Not started, for the same reason as #15. The app side is ready: `concepts/<id>.yaml` and `config/section-concepts.yaml` load and link.

@@ -12,3 +12,7 @@
 - [ ] All Insights paraphrased with link (+ timestamp for video); quotes ≤ 200 characters
 - [ ] Every Insight reviewed by the user
 - [ ] Content exists only in the private Content Repository
+
+## Comments
+
+- 2026-11-11 (Claude): Not started. The private Matchup file still holds only the example Insight. Needs real research of the approved Sources, most of which are videos that need accurate timestamps; nothing was invented to fill it.
