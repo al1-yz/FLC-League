@@ -54,3 +54,5 @@ export function deleteMeNote(dir: string, id: string): Result {
   writeList(dir, "notes.yaml", notes.filter((n) => n.id !== id));
   return { ok: true };
 }
+
+export { approveInsight, flagConflict, rejectInsight } from "./review";

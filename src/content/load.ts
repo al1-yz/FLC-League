@@ -32,6 +32,34 @@ export type InsightView = Omit<Insight, "source"> & {
   side: Side;
   /** From a Patch older than the current one (FR-020). */
   outdated: boolean;
+  /** Collected by Claude and not yet approved by the user (I13). */
+  unreviewed: boolean;
+};
+
+/** What an Insight is about: a Matchup, a champion or an Archetype Matchup. */
+export type SubjectRef = { kind: "matchup" | "champion" | "archetype-matchup"; key: string; label: string; href: string };
+
+/** One row of the review page (FR-035). */
+export type UnreviewedItem = {
+  id: string;
+  claim: string;
+  subject: SubjectRef;
+  /** Matchup Insights only. */
+  section?: { id: string; title: string };
+  source: { id: string; name: string };
+  patch: string;
+};
+
+/** Where a valid external Insight lives and its review state; used by the review operations. */
+export type InsightLocation = {
+  id: string;
+  /** Path of its collected file, relative to the Content Repository. */
+  file: string;
+  subject: SubjectRef;
+  section?: { id: string; title: string };
+  unreviewed: boolean;
+  /** Ids of the Insights it is already in Conflict with. */
+  conflictsWith: string[];
 };
 
 export type MatchupView = {
@@ -109,6 +137,9 @@ export type KnowledgeBase = {
   opponent(id: ChampionId): OpponentView;
   archetypeMatchup(key: string): ArchetypeMatchupView;
   archetypeMatchups(): { key: string; lane: Lane; names: [string, string]; insights: number }[];
+  /** Every Unreviewed Insight, grouped by subject, Matchup Sections in template order (FR-035). */
+  unreviewed(): UnreviewedItem[];
+  locate(insightId: string): InsightLocation | undefined;
 };
 
 /** One rejected entry or file: where it is, which load rule it breaks, and why (FR-009). */
@@ -193,6 +224,8 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
   }
 
   const seenIds = new Set<string>();
+  /** Every valid Insight by id: its file and subject. */
+  const located = new Map<string, { file: string; kind: SubjectRef["kind"]; key: string; insight: Insight }>();
 
   /** Checks shared by every external Insight: id, Source and link, Patch, quote (I1–I3). */
   const checkCommon = (where: string, i: z.infer<typeof looseInsight> | Omit<z.infer<typeof looseInsight>, "section" | "about">) => {
@@ -221,6 +254,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
       if (issues.length > before) continue;
       seenIds.add(shaped.data.id);
       list.push({ ...shaped.data, section: "", about: id } as Insight);
+      located.set(shaped.data.id, { file: where, kind: "champion", key: id, insight: list[list.length - 1] });
     }
     championInsights.set(id, list);
   }
@@ -281,6 +315,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         if (issues.length > before) continue;
         seenIds.add(i.id);
         insights.push(i as Insight);
+        located.set(i.id, { file: where, kind: "matchup", key: `${lane}/${sorted[0]}--${sorted[1]}`, insight: i as Insight });
       }
 
       const references: Reference[] = [];
@@ -355,21 +390,47 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         if (issues.length > before) continue;
         seenIds.add(shaped.data.id);
         list.push({ ...shaped.data, section: "", about: "both" } as Insight);
+        located.set(shaped.data.id, { file: where, kind: "archetype-matchup", key: `${lane}/${sorted[0]}--${sorted[1]}`, insight: list[list.length - 1] });
       }
       archetypeMatchups.set(`${lane}/${sorted[0]}--${sorted[1]}`, { lane, archetypes: [sorted[0], sorted[1]], insights: list });
     }
   }
 
-  const toChampionInsight = (i: Insight): ChampionInsightView => {
-    const { section: _s, about: _a, spike: _sp, ...rest } = i;
-    const { id, name } = sources.get(i.source)!;
-    return { ...rest, source: { id, name }, outdated: comparePatch(i.patch, catalog.currentPatch) < 0 };
-  };
-
   const verdicts = readList<VerdictRecord>(contentDir, "verdicts.yaml");
   const meNotes = readList<MeNoteRecord>(contentDir, "notes.yaml");
   const approved = new Set(readList<string>(contentDir, "review.yaml"));
   const isUnreviewed = (i: Insight) => i.collectedBy === "claude" && !approved.has(i.id);
+
+  // Conflicts flagged by the user (me/conflicts.yaml) join the ones written in Matchup files (I17).
+  for (const raw of readList<unknown>(contentDir, "conflicts.yaml")) {
+    const shaped = conflictEntry.safeParse(raw);
+    const [x, y] = shaped.success ? shaped.data.insights.map((id) => located.get(id)) : [];
+    if (shaped.success && x && y && x !== y && x.kind === "matchup" && x.key === y.key && x.insight.section === y.insight.section)
+      matchups.get(x.key)!.conflicts.push(shaped.data);
+    else
+      report("me/conflicts.yaml", "R-CONFLICT", "A Conflict must link two different, valid Insights of the same Matchup Section.", shaped.success ? shaped.data.id : undefined);
+  }
+
+  const toChampionInsight = (i: Insight): ChampionInsightView => {
+    const { section: _s, about: _a, spike: _sp, ...rest } = i;
+    const { id, name } = sources.get(i.source)!;
+    return { ...rest, source: { id, name }, outdated: comparePatch(i.patch, catalog.currentPatch) < 0, unreviewed: isUnreviewed(i) };
+  };
+
+  const subjectRef = (kind: SubjectRef["kind"], key: string): SubjectRef => {
+    if (kind === "champion") return { kind, key, label: champion(key).name, href: `/opponents/${key}` };
+    const [lane, pair] = key.split("/");
+    const [a, b] = pair.split("--");
+    return kind === "matchup"
+      ? { kind, key, label: `${champion(a).name} vs ${champion(b).name}`, href: `/${lane}/matchup/${pair}` }
+      : { kind, key, label: `${archetypeName(a)} vs ${archetypeName(b)}`, href: `/archetypes/${key}` };
+  };
+  const sectionRef = (lane: Lane, id: string) => {
+    const s = sectionsFor(lane).find((s) => s.id === id)!;
+    return { id: s.id, title: s.title };
+  };
+  const sectionOf = (l: { kind: SubjectRef["kind"]; key: string; insight: Insight }) =>
+    l.kind === "matchup" ? sectionRef(l.key.split("/")[0] as Lane, l.insight.section) : undefined;
 
   /** A Matchup without a content file still exists if it is a valid pair with a Focus Champion (FR-031). */
   const matchupOrEmpty = (key: MatchupKey): Matchup | undefined => {
@@ -467,6 +528,42 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
     focusChampions(lane) {
       return focus[lane].map((id) => ({ id, name: champion(id).name, lane }));
     },
+    unreviewed() {
+      const kinds = ["matchup", "champion", "archetype-matchup"];
+      const order = (l: { kind: string; key: string; insight: Insight }) =>
+        l.kind === "matchup" ? sectionsFor(l.key.split("/")[0] as Lane).findIndex((s) => s.id === l.insight.section) : 0;
+      return [...located.values()]
+        .filter((l) => isUnreviewed(l.insight))
+        .sort((x, y) => kinds.indexOf(x.kind) - kinds.indexOf(y.kind) || x.key.localeCompare(y.key) || order(x) - order(y))
+        .map((l) => {
+          const section = sectionOf(l);
+          const { id, name } = sources.get(l.insight.source)!;
+          return {
+            id: l.insight.id,
+            claim: l.insight.claim,
+            subject: subjectRef(l.kind, l.key),
+            ...(section && { section }),
+            source: { id, name },
+            patch: l.insight.patch,
+          };
+        });
+    },
+    locate(insightId) {
+      const l = located.get(insightId);
+      if (!l) return undefined;
+      const section = sectionOf(l);
+      return {
+        id: insightId,
+        file: l.file,
+        subject: subjectRef(l.kind, l.key),
+        ...(section && { section }),
+        unreviewed: isUnreviewed(l.insight),
+        conflictsWith:
+          l.kind === "matchup"
+            ? matchups.get(l.key)!.conflicts.filter((c) => c.insights.includes(insightId)).map((c) => c.insights.find((id) => id !== insightId)!)
+            : [],
+      };
+    },
     matchup(key, perspective) {
       const m = matchupOrEmpty(key);
       if (!m) throw new Error(`Unknown Matchup: ${key}`);
@@ -481,6 +578,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
           source: { id, name },
           side: i.about === "both" ? "shared" : i.about === perspective ? "you" : "opponent",
           outdated: comparePatch(i.patch, catalog.currentPatch) < 0,
+          unreviewed: isUnreviewed(i),
         };
       };
       const freshestFirst = (a: InsightView, b: InsightView) => comparePatch(b.patch, a.patch);

@@ -49,7 +49,12 @@ export default async function OpponentPage({ params }: { params: Promise<{ champ
               {opponent.insights.map((insight) => (
                 <li key={insight.id}>
                   <article className={insight.outdated ? "opacity-70" : ""}>
-                    {insight.outdated && <p className="mb-1.5"><span className="chip !text-ink-faint">Possibly outdated · {insight.patch}</span></p>}
+                    {(insight.unreviewed || insight.outdated) && (
+                      <p className="mb-1.5 flex flex-wrap gap-2">
+                        {insight.unreviewed && <span className="chip !border-lavender-300/50 !text-lavender-200">Unreviewed</span>}
+                        {insight.outdated && <span className="chip !text-ink-faint">Possibly outdated · {insight.patch}</span>}
+                      </p>
+                    )}
                     <p className="leading-relaxed text-ink-muted">{insight.claim}</p>
                     <p className="mt-2 text-[0.82rem] uppercase tracking-[0.18em] text-ink-faint">
                       <a href={insight.link} target="_blank" rel="noreferrer" className="text-blush-400 hover:text-blush-300">

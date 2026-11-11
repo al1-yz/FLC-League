@@ -254,6 +254,7 @@ function Note({ insight, opponent, indent = true }: { insight: InsightView; oppo
       <article className={`${indent ? "pl-9" : ""} transition-transform duration-700 hover:translate-x-1 ${insight.outdated ? "opacity-70" : ""}`}>
         <p className="mb-1.5 flex flex-wrap items-center gap-2 text-[0.8rem]">
           <span className={`chip ${insight.side === "you" ? "!text-blush-300 !border-blush-400/40" : ""}`}>{side}</span>
+          {insight.unreviewed && <span className="chip !border-lavender-300/50 !text-lavender-200">Unreviewed</span>}
           {insight.outdated && <span className="chip !text-ink-faint">Possibly outdated · {insight.patch}</span>}
         </p>
         <p className="leading-relaxed text-ink-muted">{insight.claim}</p>
