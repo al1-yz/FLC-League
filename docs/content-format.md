@@ -102,6 +102,13 @@ bot: [ezreal, kaisa]
 orianna: Dark Star Orianna
 ```
 
+**HD splash art.** Data Dragon's splash art is at most 1215×717, which looks soft as a full-screen
+background. To use a sharper copy of the same art, save it as `splash-hd/<championId>.jpg` (or
+`.png`, `.webp`) in the content repository and run `npm run catalog:refresh`: it is scaled to at
+most 3840 px wide and replaces the Data Dragon splash. The League of Legends Wiki keeps full-size
+originals as `File:<Champion>_<Skin>Skin_HD.jpg` (for example `Orianna_DarkStarSkin_HD.jpg`).
+Keep the skin in `config/skins.yaml` matching the image, so its name shows correctly.
+
 ```yaml file=config/section-concepts.yaml
 # Which General Concepts each Matchup Section applies. Keys are Section ids, values are concept ids.
 early-game: [wave-management]
