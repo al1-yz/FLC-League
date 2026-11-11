@@ -9,9 +9,8 @@ import { MatchupViews } from "@/ui/MatchupViews";
 export const dynamic = "force-dynamic";
 
 /**
- * Focus Champion page (D16.3): a glass capsule over the champion's splash art, in the spirit of a
- * weather card — lane where the weather goes, the champion's name as the place, Archetype and
- * species as the readings. Matchups follow below.
+ * Focus Champion page: the champion's skin splash art fills the page, clear on the right and
+ * dissolving into mist on the left, where the name and readings sit. Matchups follow below.
  */
 export default async function ChampionPage({ params }: { params: Promise<{ lane: string; champion: string }> }) {
   const { lane, champion } = await params;
@@ -23,38 +22,29 @@ export default async function ChampionPage({ params }: { params: Promise<{ lane:
   const matchups = kb.matchupsFor(champion, lane as Lane);
 
   return (
-    <div className="relative min-h-[calc(100vh-4.5rem)]">
-      <EtherealScene />
+    <div className="relative -mt-[4.5rem]">
+      <EtherealScene image={profile.splash} focus="72% 22%" />
 
-      <section className="mx-auto flex max-w-7xl flex-col items-center px-6 pt-10 pb-16">
-        <article className="capsule reveal" aria-labelledby="champion-name">
-          <div className="capsule__window">
-            {profile.splash ? (
-              // eslint-disable-next-line @next/next/no-img-element -- local Catalog file
-              <img src={profile.splash} alt="" className="h-full w-full object-cover object-[70%_25%]" />
-            ) : (
-              <div className="h-full w-full bg-stone-700" />
-            )}
-          </div>
-          <p className="mt-8 flex items-center justify-center gap-2 text-sm text-ink-muted">
+      <section className="mx-auto flex max-w-7xl flex-col px-10 pb-16">
+        <header className="legible reveal flex min-h-[78vh] flex-col justify-end pt-40 pb-14" aria-labelledby="champion-name">
+          <p className="flex items-center gap-2 text-sm uppercase tracking-[0.3em] text-ink-muted">
             <LaneGlyph lane={lane as Lane} />
-            {lane === "mid" ? "Mid lane" : "Bot lane"}
+            {lane === "mid" ? "Mid lane" : "Bot lane"} · Patch {kb.currentPatch()}
           </p>
-          <h1 id="champion-name" className="mt-2 text-center text-6xl font-light tracking-tight text-ink">
+          <h1 id="champion-name" className="mt-3 text-[clamp(4rem,11vw,9rem)] font-light leading-none tracking-tight text-ink">
             {profile.name}
           </h1>
-          <p className="mt-2 text-center text-sm text-ink-faint">Patch {kb.currentPatch()}</p>
-          <dl className="mt-8 flex flex-wrap justify-center gap-3">
+          <dl className="mt-8 flex flex-wrap gap-3">
             <Reading label="Archetype" value={profile.primaryArchetype} icon="◇" />
             <Reading label="Species" value={profile.species} icon="◌" />
           </dl>
-          <p className="mt-5 text-center text-sm text-ink-muted">
-            {profile.secondaryArchetype ? `also ${profile.secondaryArchetype} · ` : ""}
+          <p className="mt-5 text-sm text-ink-muted">
             {matchups.length} matchup{matchups.length === 1 ? "" : "s"} studied
           </p>
-        </article>
+          {profile.skin && <p className="mt-10 text-[0.78rem] uppercase tracking-[0.3em] text-ink-faint">{profile.skin}</p>}
+        </header>
 
-        <section aria-labelledby="matchups-title" className="reveal legible mt-16 w-full max-w-5xl" style={{ "--i": 3 } as React.CSSProperties}>
+        <section aria-labelledby="matchups-title" className="reveal legible w-full max-w-5xl" style={{ "--i": 3 } as React.CSSProperties}>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="matchups-title" className="sheet__title !mb-0">Matchups</h2>
             <MatchupSearch lane={lane} focus={champion} champions={kb.champions()} />

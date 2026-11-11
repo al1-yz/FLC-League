@@ -43,6 +43,21 @@ body {
   letter-spacing: -0.005em;
 }
 
+/* Everything clickable shows the pointer cursor. */
+a[href],
+button:not(:disabled),
+summary,
+select,
+label:has(input[type="checkbox"], input[type="radio"]),
+input[type="checkbox"],
+input[type="radio"],
+[role="button"] {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
 /* ---------- Ambient backdrop ---------- */
 
 .backdrop {
@@ -770,4 +785,60 @@ a:hover > .rail-node {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------- Lane page: splash-art doors ---------- */
+
+.door {
+  position: relative;
+  display: block;
+  height: min(56vh, 32rem);
+  overflow: hidden;
+  border: 1px solid rgb(242 238 234 / 0.14);
+  border-radius: 999px 999px 1.5rem 1.5rem;
+  background: var(--color-stone-700);
+  box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.9);
+  transition: border-color 0.6s var(--ease-luxe), transform 0.6s var(--ease-luxe);
+}
+.door:hover,
+.door:focus-visible {
+  border-color: rgb(229 184 168 / 0.55);
+  transform: translateY(-4px);
+}
+.door__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 20%;
+  filter: saturate(0.7) brightness(0.8);
+  transition: filter 0.9s var(--ease-luxe), transform 1.4s var(--ease-luxe);
+}
+.door:hover .door__art,
+.door:focus-visible .door__art {
+  filter: saturate(1) brightness(0.95);
+  transform: scale(1.04);
+}
+.door__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgb(19 18 16 / 0.88) 100%);
+}
+.door__text {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 1.75rem;
+  text-align: center;
+}
+
+/* ---------- Statistics: one glass card per Third-party Reference ---------- */
+
+.reference {
+  height: 100%;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid rgb(242 238 234 / 0.12);
+  border-radius: 1.25rem;
+  background: linear-gradient(180deg, rgb(242 238 234 / 0.07), rgb(242 238 234 / 0.02));
+  backdrop-filter: blur(14px);
 }

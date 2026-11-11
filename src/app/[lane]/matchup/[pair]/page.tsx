@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { InsightView, SectionView } from "@/content";
+import type { InsightView, ReferenceView, SectionView } from "@/content";
 import { loadKnowledgeBase } from "@/content";
 import { contentDir } from "@/content/config";
 import { DetailCircle, LaneSection, PhaseStack } from "@/ui/Blueprint";
@@ -78,7 +78,7 @@ export default async function MatchupPage({
           <Spec label="Coach notes" value={String(insights.length)} />
           <Spec label="Sections covered" value={`${sections.filter((s) => s.insights.length).length} / ${sections.length}`} />
           <Spec label="Your verdict" value={view.verdict ? `${view.verdict.latest.difficulty} / 5` : "—"} />
-          <Spec label="Statistics" value="feature 002" />
+          <Spec label="References" value={String(view.references.length)} />
         </dl>
       </header>
 
@@ -138,11 +138,29 @@ export default async function MatchupPage({
       </section>
 
       {/* Statistics */}
-      <section aria-labelledby="statistics-title" className="mx-auto max-w-7xl px-10 pb-24">
-        <div className="flex flex-wrap items-end justify-between gap-6 pt-8">
+      <section id="statistics" aria-labelledby="statistics-title" className="legible mx-auto max-w-7xl scroll-mt-24 px-10 pb-24">
+        <h2 id="statistics-title" className="sheet__title">Statistics</h2>
+        <p className="text-[0.82rem] uppercase tracking-[0.3em] text-ink-faint">Third-party references</p>
+        {view.references.length ? (
+          <ul className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-label="Third-party references">
+            {view.references.map((reference) => (
+              <li key={reference.id}>
+                <ReferenceCard reference={reference} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm italic text-ink-faint">No third-party references recorded yet.</p>
+        )}
+        <p className="mt-4 max-w-2xl text-xs text-ink-faint">
+          Each reference is one site&apos;s own figure, recorded by hand. They are never averaged or combined with each other or with your own statistics.
+        </p>
+
+        <div className="mt-12 flex flex-wrap items-end justify-between gap-6">
           <div>
-            <h2 id="statistics-title" className="sheet__title">Statistics</h2>
-            <p className="max-w-xl text-sm text-ink-muted">
+            <p className="text-[0.82rem] uppercase tracking-[0.3em] text-ink-faint">Own statistics</p>
+            <p className="mt-3 text-lg text-ink">Not available</p>
+            <p className="mt-1 max-w-xl text-sm text-ink-muted">
               Own statistics from the Riot API arrive with feature 002. A design prototype with sample data is ready for review.
             </p>
           </div>
@@ -152,6 +170,35 @@ export default async function MatchupPage({
         </div>
       </section>
     </div>
+  );
+}
+
+function ReferenceCard({ reference }: { reference: ReferenceView }) {
+  return (
+    <article className="reference">
+      <p className="text-[0.78rem] uppercase tracking-[0.25em] text-ink-faint">
+        {reference.forChampion.name} · {reference.rankFilter} · {reference.patches}
+      </p>
+      {reference.figures ? (
+        <dl className="mt-4 space-y-2">
+          {reference.figures.map((figure) => (
+            <div key={figure.label} className="flex items-baseline justify-between gap-4">
+              <dt className="text-sm text-ink-muted">{figure.label}</dt>
+              <dd className="text-xl tabular-nums text-ink">{figure.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="mt-4 text-sm italic text-ink-muted">{reference.insufficient}</p>
+      )}
+      <p className="mt-4 text-[0.78rem] uppercase tracking-[0.18em] text-ink-faint">
+        <a href={reference.link} target="_blank" rel="noreferrer" className="text-blush-400 hover:text-blush-300">
+          {reference.source.name}
+        </a>
+        {" · "}
+        {reference.games.toLocaleString("en-US")} games · recorded {reference.recorded}
+      </p>
+    </article>
   );
 }
 
@@ -175,6 +222,15 @@ function Annotation({ index, section, opponent, matchup }: { index: number; sect
         <span className="text-sm font-normal tabular-nums text-blush-400">{String(index).padStart(2, "0")}</span>
         <span className="text-[0.9rem] uppercase tracking-[0.3em] text-ink">{section.title}</span>
       </h3>
+      {section.concepts.length > 0 && (
+        <p className="flex flex-wrap items-center gap-2 pl-9 text-[0.8rem]" aria-label={`General Concepts applied in ${section.title}`}>
+          {section.concepts.map((concept) => (
+            <Link key={concept.id} href={`/concepts/${concept.id}`} className="chip hover:!border-lavender-300/60 hover:!text-lavender-200">
+              ◌ {concept.name}
+            </Link>
+          ))}
+        </p>
+      )}
       {section.insights.length === 0 && section.meNotes.length === 0 && <p className="mt-4 text-sm italic text-ink-faint">Awaiting coach notes.</p>}
 
       {section.spikeGroups ? (

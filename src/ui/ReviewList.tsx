@@ -34,7 +34,8 @@ export function ReviewList({ items, action }: { items: UnreviewedItem[]; action:
                   <p className="leading-relaxed text-ink-muted">{item.claim}</p>
                   <p className="mt-2 text-[0.82rem] uppercase tracking-[0.18em] text-ink-faint">
                     {item.section ? `${item.section.title} · ` : ""}
-                    {item.source.name} · Patch {item.patch}
+                    {item.source.name}
+                    {item.patch ? ` · Patch ${item.patch}` : " · patch-independent"}
                   </p>
                   <p className="mt-3 flex gap-2">
                     <button type="submit" name="intent" value={`approve:${item.id}`} disabled={pending} className="glass-pill">Approve</button>

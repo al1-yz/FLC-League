@@ -21,9 +21,9 @@ export function TopBar({ mid, bot, patch, issues, unreviewed }: { mid: FocusCham
             </Link>
           </li>
           <li>
-            <span className="topbar__item cursor-default text-ink-faint" title="Coming with ticket 10">
+            <Link href="/concepts" className="topbar__item">
               General Concepts
-            </span>
+            </Link>
           </li>
         </ul>
         <span className="flex items-center gap-2 justify-self-end">
@@ -38,7 +38,9 @@ export function TopBar({ mid, bot, patch, issues, unreviewed }: { mid: FocusCham
               {issues} content issue{issues === 1 ? "" : "s"}
             </Link>
           )}
-          <span className="chip">Patch {patch}</span>
+          <Link href="/validation" className="chip" title="Catalog and content status">
+            Patch {patch}
+          </Link>
         </span>
       </nav>
     </header>
@@ -48,7 +50,9 @@ export function TopBar({ mid, bot, patch, issues, unreviewed }: { mid: FocusCham
 function LaneMenu({ label, lane, champions }: { label: string; lane: string; champions: FocusChampion[] }) {
   return (
     <li className="group relative">
-      <span className="topbar__item">{label}</span>
+      <Link href={`/${lane}`} className="topbar__item">
+        {label}
+      </Link>
       <ul className="topbar__menu">
         {champions.map((c) => (
           <li key={c.id}>

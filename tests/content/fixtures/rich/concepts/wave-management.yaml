@@ -1,0 +1,6 @@
+name: Wave Management
+summary: Controlling where the minion wave meets, to make trades and recalls safe.
+insights:
+  - { id: wm-freeze, claim: Freeze near your tower when you are weaker than your opponent., source: coach-a, link: "https://example.com/wm1", noted: 2026-11-08, collectedBy: user }
+  - { id: wm-slow-push, claim: Slow push before a recall so the wave crashes while you are away., source: coach-b, link: "https://example.com/wm2", noted: 2026-11-10, collectedBy: claude }
+  - { id: wm-patched, claim: This one wrongly carries a Patch., source: coach-a, link: "https://example.com/wm3", patch: "16.22", noted: 2026-11-10, collectedBy: user }

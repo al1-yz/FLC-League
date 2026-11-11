@@ -1,0 +1,10 @@
+name: Wave Management
+summary: Example General Concept showing the format. Real concepts live in the private content repository.
+insights:
+  - id: demo-wave-management-0001
+    claim: Example Insight on a General Concept. It has no Patch, because fundamentals do not change with patches.
+    source: example-coach
+    link: https://example.com/video
+    locator: "02:00"
+    noted: 2026-11-11
+    collectedBy: user

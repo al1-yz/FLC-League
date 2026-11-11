@@ -1,0 +1,5 @@
+# Which General Concepts each Matchup Section applies (FR-019).
+early-game: [wave-management, tempo]
+trading-patterns: [wave-management]
+all-in-windows: [unknown-concept]
+not-a-section: [tempo]

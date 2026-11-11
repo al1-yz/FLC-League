@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { contentDir } from "@/content/config";
 import { deleteMeNote, recordVerdict, saveMeNote, type Confidence } from "@/user-data";
 
-/** Server actions for the user's own data on a Matchup (FR-022, FR-023). Live reload refreshes other tabs. */
+/** Server actions for the user's own data on a Matchup or General Concept (FR-022, FR-023). Live reload refreshes other tabs. */
 export async function recordVerdictAction(formData: FormData) {
   const matchup = String(formData.get("matchup"));
   recordVerdict(contentDir(), matchup, {
@@ -17,9 +17,10 @@ export async function recordVerdictAction(formData: FormData) {
 
 export async function saveMeNoteAction(formData: FormData) {
   const id = formData.get("id");
+  const concept = formData.get("concept");
   saveMeNote(
     contentDir(),
-    { matchup: String(formData.get("matchup")), section: String(formData.get("section")) },
+    concept ? { concept: String(concept) } : { matchup: String(formData.get("matchup")), section: String(formData.get("section")) },
     String(formData.get("text") ?? ""),
     id ? String(id) : undefined,
   );
