@@ -7,6 +7,7 @@ import { EtherealScene } from "@/ui/EtherealScene";
 import { VerdictPanel } from "@/ui/VerdictPanel";
 import { deleteMeNoteAction, recordVerdictAction, saveMeNoteAction } from "./actions";
 import { Reveal } from "@/ui/Reveal";
+import { Tint } from "@/ui/Tint";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,9 @@ export default async function MatchupPage({
   const { lane, pair } = await params;
   const { as } = await searchParams;
   const { kb } = loadKnowledgeBase(contentDir());
-  const view = kb.matchup(`${lane}/${pair}`, as ?? pair.split("--")[0]);
+  // The perspective is one of the two champions; anything else falls back to the first.
+  const sides = pair.split("--");
+  const view = kb.matchup(`${lane}/${pair}`, as && sides.includes(as) ? as : sides[0]);
   const [you, opponent] = view.champions;
   const youProfile = kb.profile(you.id);
   const opponentProfile = kb.profile(opponent.id);
@@ -45,8 +48,8 @@ export default async function MatchupPage({
   const insights = sections.flatMap((s) => s.insights);
 
   return (
-    <div className="relative">
-      <EtherealScene />
+    <Tint image={you.splash} className="relative">
+      <EtherealScene image={you.splash} opponent={opponent.splash} focus="75% 22%" />
 
       {/* Title block */}
       <header className="legible mx-auto max-w-7xl px-10 pt-16 pb-10">
@@ -169,7 +172,7 @@ export default async function MatchupPage({
           </Link>
         </div>
       </section>
-    </div>
+    </Tint>
   );
 }
 

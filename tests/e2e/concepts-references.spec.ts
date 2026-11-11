@@ -56,3 +56,14 @@ test("every top bar item is a link, and a whole Matchup row opens the Matchup", 
   await page.getByRole("row", { name: /vs Syndra/ }).getByRole("cell").nth(3).click();
   await expect(page).toHaveURL(/\/mid\/matchup\/orianna--syndra\?as=orianna/);
 });
+
+test("pressing / opens search, and Enter jumps to the first match", async ({ page }) => {
+  await page.goto("/mid");
+  await expect(page.locator("html")).toHaveAttribute("data-live", "ready");
+  await page.keyboard.press("/");
+  const search = page.getByRole("dialog", { name: "Search FLC" });
+  await search.getByLabel("Search").fill("ori syn");
+  await expect(search.getByRole("option").first()).toContainText("Orianna vs Syndra");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/mid\/matchup\/orianna--syndra\?as=orianna/);
+});

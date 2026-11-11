@@ -5,6 +5,7 @@ import { EtherealScene } from "@/ui/EtherealScene";
 import { LaneGlyph } from "@/ui/LaneGlyph";
 import { MatchupSearch } from "@/ui/MatchupSearch";
 import { MatchupViews } from "@/ui/MatchupViews";
+import { Tint } from "@/ui/Tint";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export default async function ChampionPage({ params }: { params: Promise<{ lane:
   const matchups = kb.matchupsFor(champion, lane as Lane);
 
   return (
-    <div className="relative -mt-[4.5rem]">
+    <Tint image={profile.splash} className="relative -mt-[4.5rem]">
       <EtherealScene image={profile.splash} focus="72% 22%" />
 
       <section className="mx-auto flex max-w-7xl flex-col px-10 pb-16">
@@ -41,7 +42,7 @@ export default async function ChampionPage({ params }: { params: Promise<{ lane:
           <p className="mt-5 text-sm text-ink-muted">
             {matchups.length} matchup{matchups.length === 1 ? "" : "s"} studied
           </p>
-          {profile.skin && <p className="mt-10 text-[0.78rem] uppercase tracking-[0.3em] text-ink-faint">{profile.skin}</p>}
+          {profile.skin && <p className="mt-10 text-[0.78rem] uppercase tracking-[0.3em] text-[rgb(var(--tint-1)/0.8)]">{profile.skin}</p>}
         </header>
 
         <section aria-labelledby="matchups-title" className="reveal legible w-full max-w-5xl" style={{ "--i": 3 } as React.CSSProperties}>
@@ -58,7 +59,7 @@ export default async function ChampionPage({ params }: { params: Promise<{ lane:
           )}
         </section>
       </section>
-    </div>
+    </Tint>
   );
 }
 

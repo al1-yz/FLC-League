@@ -32,6 +32,7 @@ export const matchupFile = z.object({
 
 export const catalogFile = z.object({
   currentPatch: z.string(),
+  dataDragonVersion: z.string().optional(),
   refreshedAt: z.string(),
   champions: z.array(
     z.object({

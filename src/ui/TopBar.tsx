@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { FocusChampion } from "@/content";
+import { SearchButton } from "./CommandPalette";
 
 /**
  * Floating top bar (D16.2, D17.1): wordmark left, navigation centred, Patch right.
@@ -27,6 +28,7 @@ export function TopBar({ mid, bot, patch, issues, unreviewed }: { mid: FocusCham
           </li>
         </ul>
         <span className="flex items-center gap-2 justify-self-end">
+          <SearchButton />
           {unreviewed > 0 && (
             <Link href="/review" className="chip !border-lavender-300/50 !text-lavender-200 hover:!bg-lavender-300/10">
               {unreviewed} to review

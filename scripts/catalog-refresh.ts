@@ -3,9 +3,10 @@
  * The only code in LoLMechs that uses the network. Run with: npm run catalog:refresh
  *
  * Writes <content>/catalog/catalog.json, icons/<id>.png for every champion, and
- * splash/<id>.jpg for each Focus Champion, using the skin named in config/skins.yaml.
+ * splash/<id>.jpg for each Focus Champion and every champion in a Matchup file, using the skin
+ * named in config/skins.yaml (default skin otherwise).
  */
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
@@ -57,6 +58,12 @@ async function main() {
 
   const focus = await readYaml<Record<string, string[]>>(join(contentDir, "config", "focus-champions.yaml"), {});
   const focusIds = new Set(Object.values(focus).flat());
+  // Opponents get splash art too, for the Matchup page background.
+  for (const lane of ["mid", "bot"]) {
+    const dir = join(contentDir, "matchups", lane);
+    if (!existsSync(dir)) continue;
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".yaml"))) for (const id of file.slice(0, -5).split("--")) focusIds.add(id);
+  }
   const wantedSkins = await readYaml<Record<string, string>>(join(contentDir, "config", "skins.yaml"), {});
 
   await inBatches(champions, 8, (c) =>

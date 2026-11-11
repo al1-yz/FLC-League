@@ -161,6 +161,8 @@ export type MatchupSummary = {
   verdict?: number;
   insights: number;
   unreviewed: number;
+  /** Template Sections with at least one Insight or Me note, out of all Sections of the Lane. */
+  coverage: { covered: number; total: number };
 };
 
 export type KnowledgeBase = {
@@ -217,13 +219,15 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
 
   const catalog = catalogFile.parse(JSON.parse(readFileSync(join(contentDir, "catalog", "catalog.json"), "utf8")));
   const inCatalog = (id: ChampionId) => catalog.champions.some((c) => c.id === id);
+  /** Changes whenever the catalog is refreshed, so browsers never keep a replaced image. */
+  const version = encodeURIComponent(catalog.dataDragonVersion ?? catalog.currentPatch);
   const champion = (id: ChampionId): ChampionView => {
     const c = catalog.champions.find((c) => c.id === id);
     return {
       id,
       name: c?.name ?? id,
-      icon: c?.icon && `/catalog/${c.icon}`,
-      splash: c?.splash && `/catalog/${c.splash}`,
+      icon: c?.icon && `/catalog/${c.icon}?v=${version}`,
+      splash: c?.splash && `/catalog/${c.splash}?v=${version}-${encodeURIComponent(c.skin ?? "default")}`,
       skin: c?.skin,
     };
   };
@@ -571,6 +575,15 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
             verdict: latestVerdict(key)?.difficulty,
             insights: m.insights.length,
             unreviewed: m.insights.filter(isUnreviewed).length,
+            coverage: (() => {
+              const sections = sectionsFor(lane);
+              const covered = sections.filter(
+                (s) =>
+                  m.insights.some((i) => i.section === s.id) ||
+                  meNotes.some((n) => "matchup" in n.target && n.target.matchup === key && n.target.section === s.id),
+              ).length;
+              return { covered, total: sections.length };
+            })(),
           };
         })
         .sort((x, y) => x.opponent.name.localeCompare(y.opponent.name));
