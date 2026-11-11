@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "lane": {
+      "type": "string",
+      "enum": [
+        "mid",
+        "bot"
+      ]
+    },
+    "champions": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "The two champion ids, alphabetical, matching the file name <a>--<b>.yaml."
+    },
+    "insights": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "Lowercase letters, digits and dashes. Insight ids are unique across the whole repository."
+          },
+          "claim": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The Insight, paraphrased in your own words. Never a transcript."
+          },
+          "quote": {
+            "description": "Optional verbatim quote: one sentence, at most 200 characters.",
+            "type": "string",
+            "maxLength": 200
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "File name (without .yaml) of a Source under sources/."
+          },
+          "link": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where the claim can be checked."
+          },
+          "locator": {
+            "description": "Timestamp such as \"07:42\". Required when the Source medium is video.",
+            "type": "string"
+          },
+          "noted": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The day the Insight was collected."
+          },
+          "collectedBy": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "user"
+            ],
+            "description": "Who wrote this entry. Entries by claude show as Unreviewed until the user approves them."
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "overview",
+              "difficulty",
+              "win-conditions",
+              "support-influence",
+              "power-spikes",
+              "early-game",
+              "mid-game",
+              "late-game",
+              "trading-patterns",
+              "trading-stance",
+              "cooldown-windows",
+              "all-in-windows",
+              "kill-windows",
+              "defensive-windows",
+              "runes",
+              "summoner-spells",
+              "itemization",
+              "statistics"
+            ],
+            "description": "Matchup Section. support-influence exists only in bot."
+          },
+          "about": {
+            "type": "string",
+            "description": "One of the two champion ids of this Matchup, or \"both\"."
+          },
+          "spike": {
+            "description": "Only in the power-spikes Section: the level or item of the spike.",
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "level": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 18
+                  }
+                },
+                "required": [
+                  "level"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "type": "string",
+                    "description": "Item id from the Catalog."
+                  }
+                },
+                "required": [
+                  "item"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "patch": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+$",
+            "description": "Game Patch, quoted so YAML keeps it a string, e.g. \"16.22\"."
+          }
+        },
+        "required": [
+          "id",
+          "claim",
+          "source",
+          "link",
+          "noted",
+          "collectedBy",
+          "section",
+          "about",
+          "patch"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "references": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "Lowercase letters, digits and dashes. Insight ids are unique across the whole repository."
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "A Source of kind third-party-statistic."
+          },
+          "link": {
+            "type": "string",
+            "format": "uri"
+          },
+          "forChampion": {
+            "type": "string",
+            "description": "The champion the figures are for: one of the two champion ids of this Matchup."
+          },
+          "rankFilter": {
+            "type": "string",
+            "enum": [
+              "emerald_plus",
+              "diamond_plus",
+              "master_plus"
+            ],
+            "description": "Statistics below Emerald are rejected."
+          },
+          "patches": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+\\.\\d+$",
+                "description": "Game Patch, quoted so YAML keeps it a string, e.g. \"16.22\"."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^\\d+\\.\\d+$",
+                    "description": "Game Patch, quoted so YAML keeps it a string, e.g. \"16.22\"."
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^\\d+\\.\\d+$",
+                    "description": "Game Patch, quoted so YAML keeps it a string, e.g. \"16.22\"."
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "One Patch, or a range."
+          },
+          "games": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Sample size. Below 100 the app shows insufficient data instead of the figures."
+          },
+          "winRate": {
+            "description": "Percent, e.g. 50.8.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "extra": {
+            "description": "Other figures from the same page, label to value.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          },
+          "recorded": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The day the figures were read from the site."
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "link",
+          "forChampion",
+          "rankFilter",
+          "patches",
+          "games",
+          "recorded"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "conflicts": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "Lowercase letters, digits and dashes. Insight ids are unique across the whole repository."
+          },
+          "insights": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "description": "Lowercase letters, digits and dashes. Insight ids are unique across the whole repository."
+              },
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "description": "Lowercase letters, digits and dashes. Insight ids are unique across the whole repository."
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Two different Insight ids of this Matchup, in the same Section."
+          }
+        },
+        "required": [
+          "id",
+          "insights"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "lane",
+    "champions"
+  ],
+  "additionalProperties": false,
+  "description": "matchups/<lane>/<a>--<b>.yaml"
+}
