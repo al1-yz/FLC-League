@@ -7,7 +7,7 @@ A personal study tool for League of Legends lane matchups. It explains what happ
 ### Champions & classification
 
 **Focus Champion**:
-A champion the user plays and studies matchups for (initially Akali, Zed, Orianna in Mid; Kai'Sa, Ezreal, Yunara in Bot).
+A champion the user plays and studies matchups for (Ahri, Akali, Orianna in Mid; Kai'Sa, Ezreal, Yunara in Bot).
 _Avoid_: main, my champion
 
 **Opponent**:

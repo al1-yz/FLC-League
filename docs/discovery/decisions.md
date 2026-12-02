@@ -155,3 +155,43 @@ Each grilling round's outcomes. **D** = decided, **O** = open, **H** = hypothesi
 ## Readability — 2026-11-11
 
 - **D21.1** Base font size is 18px (112.5%). Tiny labels are at least about 0.78rem, extralight is raised to light, and light body text to normal. The muted and faint text colors are brightened (#d2cbc5, #a69d97), and chart text is scaled up about 30%.
+
+## Round 7 — Dopa takeaways — 2026-12-02
+
+Ideas A–G from a Dopa stream (no transcript stored); the takeaways note was moved to the private Content Repository (`notes/dopa-takeaways.md`) to keep third-party content out of the public repo.
+
+- **D22.1** **Dopa** approved as a Source: `kind: coaching`, `medium: video`, Mid lane education. Video: https://www.youtube.com/watch?v=3youemYSt4Q
+- **D22.2** (A) New Matchup Section **Recall plan** (`recall-plan`) in the Game timeline group, after Power spikes. Its Insights may carry `recall: { level?: 1–18, wave?: short text }`, at least one field when present. Mid has 18 Sections, Bot 19 (updates D15.1).
+- **D22.3** `section-concepts.yaml` maps `recall-plan → [recall-timing]`; `trading-patterns → [trading]` stays.
+- **D22.4** Recall plan is drawn as its own plate in the phase stack (D16.4), between Power spikes and Early game.
+- **D22.5** (B) Stance follows runes is an **authoring rule only**: a Runes Insight is paired with a credited Trading stance Insight for the stance that page implies. No schema change.
+- **D22.6** (C) `trading-patterns` Insights may carry an optional `pattern: { setup, trade, followUp }` (all three required when present); `claim` holds why it works.
+- **D22.7** (D) New General Concepts: `side-lane-fog` (Side-lane fog use), `push-depth` (Push depth vs threat), `attention-budget` (Attention budget). Extends D4.2.
+- **D22.8** Learning from stomps is a study method, not a General Concept. It lives in a private note `notes/how-to-study.md` in the Content Repository, with no app page; the stomp finder's UI text refers to it.
+- **D22.9** (E) Feature 002 includes a **stomp finder**: lopsided games for a Matchup (big laner gold/kill gap at 10–15 min), showing match ID, diffs and key timeline events from Riot timeline data. No PUUIDs (D3.12). Thresholds and replay access are decided in the 002 spec.
+- **D22.10** (F) **Mastery** is per Focus Champion: `me/mastery.yaml` entries `{ champion, level: 1–10, date }`, editable from the Focus Champion page (D6.1); the latest entry is current. Verdicts show the mastery held on their date; the Verdict schema is unchanged. A tooltip gives the scale anchors in our own words, credited to Dopa.
+- **D22.11** (G) Opponent threat notes **dropped**: the push-depth threats are mainly junglers (out of scope, D1.6); lane opponents' catch tools fit Kill / All-in windows.
+- **D22.12** A, B, C, D, F are an **amendment to feature 001** (new tickets plus spec, content format and CONTEXT.md updates). E goes into the feature 002 spec cycle.
+- **D22.13** Dopa Insights are collected now as Unreviewed where today's schema fits (concept Insights; Orianna vs Lucian as plain trading-patterns / early-game claims); `pattern` and `recall` tags are added once the schema supports them.
+- **D22.14** First collection pass (2026-12-02): Dopa + 7 Coach Mysterias videos → 15 General Concept files, 6 mid Matchup files (Syndra–Zed, Orianna–Viktor, Akali–Twisted Fate, Akali–Syndra, Akali–Fizz, Lucian–Orianna), 1 Archetype Matchup (Assassin–Control Mage) and `notes/how-to-study.md`, all Unreviewed, in the private Content Repository. Video patches are unconfirmed and set to 16.22 for now. VeigarV2 is collected in a separate session.
+
+## Round 8 — converging Sources — 2026-12-02
+
+- **D24.1** An Insight may credit several Sources: the first keeps `source`/`link`/`locator`; others go in an optional `alsoCredited: [{source, link, locator}]`. Single-source Insights are unchanged. Review status applies to the merged Insight as a whole.
+- **D24.2** Converging content becomes one Insight, in our own words, crediting all Sources. If a Source goes deeper on the same idea, its detail is added to that Insight and it joins the credits. Example: one Source says recalling on wave 3 is bad, another explains why or says wave X is better. That becomes one Insight. Related but different topics stay separate.
+- **D24.3** Diverging content: one Insight per position, each credited, linked as a Conflict; each side's text briefly states what the other side holds. Conflicts are extended from Matchup files to General Concept and champion files (`conflicts: [{id, insights: [a, b]}]` in the file).
+- **D24.4** Constitution Principle I amended to "one or more Sources" → v1.1.0.
+- **D24.5** Today's content is merged now. App display of `alsoCredited` and of Conflicts in concept/champion files are new tickets in the feature 001 amendment; until then the app shows only the first credit. A merged Matchup Insight takes the newest Patch of its Sources.
+
+## Focus Champion change — 2026-12-02
+
+- **D23.1** **Ahri replaces Zed** as a Mid Focus Champion (Mid: Ahri, Akali, Orianna). Supersedes the Zed part of D1.8. Zed stays as an Opponent. Ahri is classified Burst Mage (primary) + Assassin (secondary); this was Claude's default and the user can change it.
+- **D23.2** Ahri's background uses a user-supplied Risen Legend Ahri splash (`splash-hd/ahri.jpg`, 2000×1125, private repo); `config/skins.yaml` names "Risen Legend Ahri" for the Data Dragon fallback.
+- **D23.3** Champion-specific content is split by session: VeigarV2 (mid lane and player analysis) in this session; Peng (Ahri one-trick), Pobelter and Young (Akali) in another session.
+- **D23.5** Patch numbering: the client calls the Worlds 2026 patch **26.20** (released 2026-10-07); Data Dragon numbers the same patch **16.20**. The catalog uses the Data Dragon number.
+- **D23.6** **Insights don't need a Patch.** The Patch is for tracking which patch we're on and what it changed, mainly for statistics (our own and the third-party references like LoLalytics/DPM). Insights keep their `noted` date. Supersedes the Insight part of D4.3 / R-PATCH; to be implemented with the feature 001 amendment (patch becomes optional; Insights without one are never marked outdated). Until then, collected Insights carry a placeholder Patch.
+- **D23.7** The Dopa stream is about 7 years old: its fundamentals (General Concepts) are what matter; its matchup specifics (Lucian–Orianna) may be outdated. The Mysterias videos are from 2026; the Knight vs Chovy review is Worlds 2026 (26.20).
+- **D23.8** Veigar v2 approved and collected (8 videos, 2025–2026): 74 General Concept Insights across 10 concepts (minion aggro rules, freezes, the 7-minute recall, lane position, roam timers, side-lane play, objectives), new Matchups Ahri–Cassiopeia, Anivia–Orianna and Akali–Orianna, 7 more on Akali–Twisted Fate (Worlds 2026, 16.20), and the timeline practice method in `notes/how-to-study.md`. All Unreviewed. Insight ids carry a `vv2` segment so parallel collection sessions can't collide.
+- **D23.9** Until the Patch becomes optional, Matchup Insights get the patch of the games shown when known (Worlds 2025 = 25.19, Worlds 2026 = 26.20), otherwise the patch live on the video's upload date (Riot's patch schedule), otherwise a placeholder. Client 25.x/26.x = Data Dragon 15.x/16.x. The Mysterias videos have no dates yet, so they keep the placeholder.
+- **D23.10** Champion specialists collected in this session (the separate session was dropped): Akali (Coach Mysterias guide 26.5, Young 26.23, Pobelter 26.23), Ahri (Peng 26.1/26.9/26.12), Orianna (Shok 26.20/26.21), plus Young's laning, Worlds-analysis and macro videos. New Sources: young, pobelter, peng, shok. Champion-level Insights now live in `champions/<id>.yaml`; new mid Matchups: Akali vs Katarina, Lissandra, Taliyah, Annie, Zilean, Qiyana; Ahri vs Viktor, LeBlanc, Lucian, Corki, Orianna; Orianna vs Galio, Yone, Sylas; new concept file `roaming`. All Unreviewed. 2026 patch dates come from Riot's schedule (26.1 Jan 8 … 26.23 Nov 18, 26.24 Dec 9).
+- **D23.4** The Syndra–Zed Matchup file stays in the Content Repository, but it no longer loads in the app (R-FOCUS: neither champion is a Focus Champion). Its Zed lessons are also in the Assassin–Control Mage Archetype Matchup.

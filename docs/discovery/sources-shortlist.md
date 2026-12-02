@@ -15,6 +15,15 @@ Approved by the user on 2026-11-04. Whether each creator is still active, free a
 - **Coach Mysterias** (YouTube): lots of mid lane content (user's pick)
 - **LS** (YouTube/stream VODs): draft, archetype and macro theory
 
+- **Dopa** (YouTube/stream): fundamentals and study method (added 2026-12-02, D22.1)
+- **Veigar v2** (YouTube): mid lane fundamentals and pro analysis (added 2026-12-02)
+- **Young** (YouTube): rank 1 / ex-pro, Akali and mid macro (added 2026-12-02)
+
+## Champion specialists (mid)
+- **Akali**: Pobelter, Young (ex-pros), plus Coach Mysterias' Akali guide
+- **Ahri**: Peng (Challenger one-trick, PengView)
+- **Orianna**: Shok (ex-pro, Korean Challenger)
+
 ## ADC education
 - **Vandiril** (YouTube)
 - **BIZYZE** (YouTube) (user's pick)
@@ -27,4 +36,4 @@ Approved by the user on 2026-11-04. Whether each creator is still active, free a
 - Midbeast (user's call)
 
 ## Champion specialists: open
-One-trick specialists per Focus Champion are still to be named (user or Claude suggestion, verified first). Not blocking.
+Mid specialists are named above (2026-12-02). Bot Focus Champions (Kai'Sa, Ezreal, Yunara) still have none.

@@ -1,6 +1,8 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 1.0.1 (PATCH: product renamed LoLMechs → FLC, D16.1; no principle changes)
+- Version change: 1.0.1 → 1.1.0 (MINOR: Principle I expanded — an Insight may credit several
+  Sources when they converge, D24.1–D24.4)
+- Previous: 1.0.0 → 1.0.1 (PATCH: product renamed LoLMechs → FLC, D16.1)
 -->
 
 # FLC Constitution
@@ -9,8 +11,9 @@ Sync Impact Report
 
 ### I. Credit & Paraphrase
 
-- Every Insight MUST credit exactly one Source and MUST carry a link to it; video Sources MUST
-  also carry a timestamp.
+- Every Insight MUST credit one or more Sources, each with its own link; video Sources MUST also
+  carry a timestamp. When Sources say the same thing, they share one Insight; when they disagree,
+  each position is its own Insight and they are linked as a Conflict.
 - Insights MUST be stored as paraphrases in our own words. A verbatim quote, if any, MUST be at
   most one short sentence. Transcripts, full guides or copied articles MUST NOT be stored.
 - Paywalled content MUST NOT be used as a Source.
@@ -104,4 +107,4 @@ safe.
   materially expanded principles/sections, PATCH for clarifications.
 - Riot's policies MUST be re-checked before each major build phase (policy drift risk).
 
-**Version**: 1.0.1 | **Ratified**: 2026-11-04 | **Last Amended**: 2026-11-11
+**Version**: 1.1.0 | **Ratified**: 2026-11-04 | **Last Amended**: 2026-12-02

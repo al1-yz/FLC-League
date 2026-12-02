@@ -5,7 +5,7 @@ One list for both Lanes (see ADR 0003). Each champion has one **Primary Archetyp
 | Archetype | Example champions |
 |---|---|
 | Control Mage | Orianna, Syndra, Viktor, Azir |
-| Burst Mage | Annie, Vex |
+| Burst Mage | Ahri, Annie, Vex |
 | Battlemage | Swain, Cassiopeia, Ryze, Sylas |
 | Artillery Mage | Xerath, Ziggs, Vel'Koz |
 | Assassin | Zed, Akali, Talon, Qiyana, LeBlanc |
@@ -20,7 +20,7 @@ One list for both Lanes (see ADR 0003). Each champion has one **Primary Archetyp
 |---|---|---|---|
 | Orianna | Mid | Control Mage | — |
 | Akali | Mid | Assassin | Skirmisher |
-| Zed | Mid | Assassin | — |
+| Ahri | Mid | Burst Mage | Assassin |
 | Kai'Sa | Bot | Hypercarry Marksman | Assassin |
 | Ezreal | Bot | Poke/Utility Marksman | — |
 | Yunara | Bot | Hypercarry Marksman | — |
