@@ -12,7 +12,7 @@ function copyOf(fixture: string) {
 }
 
 describe("Focus Champion Matchup table", () => {
-  it("summarises each Matchup with Opponent Archetype, latest Verdict, Insight and Unreviewed counts", () => {
+  it("summarises each Matchup with Opponent Archetype, latest Verdict, and Insight count", () => {
     const dir = copyOf("tests/content/fixtures/baseline");
     recordVerdict(dir, "mid/orianna--syndra", { difficulty: 4, confidence: "high", notes: "" });
     mkdirSync(join(dir, "champions"), { recursive: true });
@@ -24,7 +24,6 @@ describe("Focus Champion Matchup table", () => {
         opponentArchetype: "Control Mage",
         verdict: 4,
         insights: 1,
-        unreviewed: 1,
       }),
     ]);
   });

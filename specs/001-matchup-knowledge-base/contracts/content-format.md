@@ -27,7 +27,6 @@ contract links to it rather than being maintained in parallel.
 └── me/                          # written ONLY by the app (user's own data)
     ├── verdicts.yaml
     ├── notes.yaml
-    ├── review.yaml              # approved Insight ids
     └── conflicts.yaml           # Conflicts flagged by the user
 ```
 
@@ -103,6 +102,7 @@ conflicts:
 | R-RANK | `rankFilter` is Emerald or higher | I7 |
 | R-ABOUT | `about` is one of the two champions or `both` | I15 |
 | R-ARCH | archetypes exist in the list; secondary ≠ primary | I16 |
+| R-ARTICLE | every `[[term-id]]` in a General Concept article names a valid term of that file | D25.2 |
 | R-CONFLICT | two existing, distinct Insights with the same subject and section | I17 |
 | R-LANE | lane ∈ {mid, bot} | FR-041 |
 | R-ID | Insight ids unique across the repository | — |

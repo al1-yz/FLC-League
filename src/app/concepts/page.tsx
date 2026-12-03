@@ -23,8 +23,8 @@ export default function ConceptsIndex() {
                 <Link href={`/concepts/${concept.id}`} className="glass-row">
                   <span className="flex-1 text-ink">
                     {concept.name}
-                    <span className="block text-xs uppercase tracking-[0.2em] text-ink-faint">
-                      {concept.insights ? `${concept.insights} coach note${concept.insights === 1 ? "" : "s"}` : "Awaiting coach notes"}
+                    <span className="mt-0.5 block text-sm text-ink-faint">
+                      {concept.summary ?? (concept.insights ? `${concept.insights} coach note${concept.insights === 1 ? "" : "s"}` : "Awaiting coach notes")}
                     </span>
                   </span>
                   <span aria-hidden="true" className="text-blush-400">→</span>

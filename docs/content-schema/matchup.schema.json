@@ -98,7 +98,7 @@
               "claude",
               "user"
             ],
-            "description": "Who wrote this entry. Entries by claude show as Unreviewed until the user approves them."
+            "description": "Who wrote this entry (claude or user). Informational only."
           },
           "section": {
             "type": "string",

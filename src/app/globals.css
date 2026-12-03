@@ -401,8 +401,8 @@ a:hover > .rail-node {
   transform: translateY(-4px);
   transition: opacity 0.25s var(--ease-luxe), transform 0.25s var(--ease-luxe), visibility 0.25s;
 }
-.group:hover > .topbar__menu,
-.group:focus-within > .topbar__menu {
+.group:not(.is-closed):hover > .topbar__menu,
+.group:not(.is-closed):focus-within > .topbar__menu {
   opacity: 1;
   visibility: visible;
   transform: none;

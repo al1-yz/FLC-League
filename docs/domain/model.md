@@ -50,7 +50,7 @@ Conflict ── links 2 Insights with the same subject + Section
 | I10 | Statistical difficulty and Verdict are never blended. | Decided (D3.5) |
 | I11 | Computed Archetype Matchup figures count each champion under its Primary Archetype only. | Decided (D2.3) |
 | I12 | Conflicting Insights are both kept and shown; neither is hidden or overridden. | Decided (D2.4) |
-| I13 | Unreviewed Insights are displayed with an "Unreviewed" badge; rejected Insights are deleted. | Decided (D5.4) |
+| I13 | ~~Unreviewed Insights are displayed with an "Unreviewed" badge; rejected Insights are deleted.~~ Dropped: collected Insights are not reviewed. | Superseded (D25.3) |
 | I14 | No player identifiers (PUUIDs) are ever stored. | Decided (D3.12) |
 | I15 | Every Matchup Insight is tagged with the side it is about (A, B or both). | Decided (D5.2) |
 | I16 | Each champion has exactly one Primary Archetype and at most one Secondary Archetype, from the approved list. | Decided (D5.8) |

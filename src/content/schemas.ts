@@ -127,6 +127,21 @@ export const conceptFile = z.object({
   summary: z.string().optional(),
   insights: z.array(z.record(z.string(), z.unknown())).default([]),
   conflicts: z.array(z.record(z.string(), z.unknown())).default([]),
+  article: z.array(z.record(z.string(), z.unknown())).default([]),
+  terms: z.array(z.record(z.string(), z.unknown())).default([]),
+});
+
+/** One part of a General Concept article (D25.1): an optional heading and our own text, paragraphs split by a blank line. */
+export const articlePart = z.object({ heading: z.string().optional(), text: z.string().min(1) });
+
+/** A named strategy (D25.2): signed inline wherever the article writes [[id]]. */
+export const looseTerm = z.object({
+  id: z.string(),
+  name: z.string().min(1),
+  source: z.string(),
+  link: z.string().optional(),
+  locator: z.string().optional(),
+  alsoCredited: z.array(looseCredit).optional(),
 });
 
 /** Section id → General Concept ids (FR-019). */

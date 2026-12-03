@@ -82,7 +82,7 @@
               "claude",
               "user"
             ],
-            "description": "Who wrote this entry. Entries by claude show as Unreviewed until the user approves them."
+            "description": "Who wrote this entry (claude or user). Informational only."
           }
         },
         "required": [
@@ -130,6 +130,95 @@
         "required": [
           "id",
           "insights"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "article": {
+      "default": [],
+      "description": "The concept written as one text in our words (D25.1). Every Source of the Insights and terms is listed under References.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Our own text, paragraphs split by a blank line. **bold** is allowed; [[term-id]] names a term of this file and shows its credit."
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "terms": {
+      "default": [],
+      "description": "Named strategies (D25.2): the only places the article signs a Source inline.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "Lowercase letters, digits and dashes. Insight ids are unique across the whole repository."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The strategy name as its Source coined it, e.g. \"7-minute recall\"."
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "The Source that names it."
+          },
+          "link": {
+            "type": "string",
+            "format": "uri"
+          },
+          "locator": {
+            "description": "Timestamp. Required when the Source's medium is video.",
+            "type": "string"
+          },
+          "alsoCredited": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$",
+                  "description": "File name (without .yaml) of a Source under sources/."
+                },
+                "link": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Where this Source makes the point."
+                },
+                "locator": {
+                  "description": "Timestamp. Required when this Source's medium is video.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source",
+                "link"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "source",
+          "link"
         ],
         "additionalProperties": false
       }

@@ -42,8 +42,16 @@ _Avoid_: class matchup
 ### Learning
 
 **General Concept**:
-A League of Legends fundamental that applies regardless of champions (e.g. wave management, lane priority, roaming, map pressure, objectives). Matchup sections apply General Concepts to a specific Matchup.
+A League of Legends fundamental that applies regardless of champions (e.g. wave management, lane priority, roaming, map pressure, objectives). Matchup sections apply General Concepts to a specific Matchup. Each is written as one **Article**.
 _Avoid_: topic, lesson, mechanic
+
+**Article**:
+A General Concept written as one text in our own words, from its Insights, with every Source listed under References at the end, like a paper.
+_Avoid_: summary, write-up
+
+**Named Strategy**:
+A strategy a Source gave a name to (e.g. the 7-minute recall). The only place an Article signs a Source inline.
+_Avoid_: term, trick
 
 ### Knowledge
 
@@ -54,9 +62,6 @@ _Avoid_: reference, provider
 **Insight**:
 A single credited claim about a Matchup, Archetype Matchup, champion or General Concept, paraphrased in our own words. It credits one Source, or several when they make the same point. It may name the Patch it was captured on; General Concept Insights never do.
 _Avoid_: tip, note, fact
-
-**Unreviewed**:
-The state of an Insight that Claude collected and the user has not yet approved. Unreviewed Insights are shown, but marked.
 
 **Verdict**:
 The user's own judgement of a Matchup: difficulty (1–5), confidence, notes, and the Patch it was made on. Shown with the user's Mastery on that day.

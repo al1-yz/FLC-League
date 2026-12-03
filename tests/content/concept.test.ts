@@ -20,8 +20,8 @@ describe("General Concepts", () => {
   it("shows credited Insights with their noted date and no Patch (I2)", () => {
     const concept = kb.concept("wave-management");
     expect(concept.insights).toEqual([
-      expect.objectContaining({ id: "wm-slow-push", source: { id: "coach-b", name: "Coach B" }, noted: "2026-11-10", unreviewed: true }),
-      expect.objectContaining({ id: "wm-freeze", source: { id: "coach-a", name: "Coach A" }, noted: "2026-11-08", unreviewed: false }),
+      expect.objectContaining({ id: "wm-slow-push", source: { id: "coach-b", name: "Coach B" }, noted: "2026-11-10" }),
+      expect.objectContaining({ id: "wm-freeze", source: { id: "coach-a", name: "Coach A" }, noted: "2026-11-08" }),
     ]);
     expect(concept.insights.every((i) => !("patch" in i) && !("outdated" in i))).toBe(true);
   });
@@ -63,11 +63,5 @@ describe("General Concepts", () => {
     const concept = loadKnowledgeBase(dir).kb.concept("tempo");
     expect(concept.meNotes).toEqual([expect.objectContaining({ text: "Recall on a crashed wave.", createdAt: "2026-11-11" })]);
     expect(concept.appliedIn.map((a) => a.section.id)).toEqual(["early-game"]);
-  });
-
-  it("Unreviewed General Concept Insights reach the review list without a Patch", () => {
-    const item = kb.unreviewed().find((i) => i.id === "wm-slow-push");
-    expect(item).toMatchObject({ subject: { kind: "concept", key: "wave-management", label: "Wave Management", href: "/concepts/wave-management" } });
-    expect(item?.patch).toBeUndefined();
   });
 });

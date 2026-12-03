@@ -11,7 +11,6 @@ const PAGES = [
   "/archetypes/mid/assassin--control-mage",
   "/concepts",
   "/concepts/wave-management",
-  "/review",
   "/validation",
   "/prototype/stats?lane=mid&champion=orianna",
 ];

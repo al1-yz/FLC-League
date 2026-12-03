@@ -1,0 +1,14 @@
+name: Recall timing
+summary: When to go back.
+insights:
+  - { id: rt-1, claim: Recall before a cannon wave., source: coach-a, link: "https://example.com/a1", noted: 2026-12-01, collectedBy: claude }
+  - { id: rt-2, claim: Recall at seven minutes for Grubs., source: vid, link: "https://example.com/v1", locator: "1:05", alsoCredited: [{ source: vid, link: "https://example.com/v1", locator: "0:20" }, { source: coach-b, link: "https://example.com/b1" }], noted: 2026-12-01, collectedBy: claude }
+terms:
+  - { id: seven, name: 7-minute recall, source: vid, link: "https://example.com/v1", locator: "1:05", alsoCredited: [{ source: coach-b, link: "https://example.com/b2" }] }
+article:
+  - text: |
+      Recalls are planned before the game.
+
+      A **cannon wave** is slow to clear, which is why the [[seven]] works.
+  - heading: Buying
+    text: Spend it all.

@@ -72,4 +72,3 @@ export function deleteMeNote(dir: string, id: string): Result {
   return { ok: true };
 }
 
-export { approveInsight, flagConflict, rejectInsight } from "./review";

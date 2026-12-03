@@ -5,12 +5,14 @@ import { contentDir } from "@/content/config";
 import { deleteMeNoteAction, saveMeNoteAction } from "@/app/[lane]/matchup/[pair]/actions";
 import { EtherealScene } from "@/ui/EtherealScene";
 import { CoachNotes } from "@/ui/CoachNote";
+import { ConceptArticle, ConceptReferences } from "@/ui/ConceptArticle";
 
 export const dynamic = "force-dynamic";
 
 /**
- * General Concept page (FR-033): credited Insights without Patch labels, the user's own notes, and
- * the Matchup Sections where the concept is applied.
+ * General Concept page (FR-033, D25.1): the concept as one text in our words, named strategies signed
+ * inline, the user's own notes, where it is applied, and References at the end. Until the article is
+ * written, the credited Insights show instead.
  */
 export default async function ConceptPage({ params }: { params: Promise<{ concept: string }> }) {
   const { concept: id } = await params;
@@ -23,15 +25,21 @@ export default async function ConceptPage({ params }: { params: Promise<{ concep
       <EtherealScene />
       <div className="mx-auto max-w-4xl px-10 pt-16 pb-24">
         <p className="text-[0.85rem] uppercase tracking-[0.4em] text-ink-muted">
-          <Link href="/concepts" className="hover:text-blush-300">General Concepts</Link> · patch-independent
+          <Link href="/concepts" className="hover:text-blush-300">General Concepts</Link>
         </p>
         <h1 className="mt-4 text-6xl font-light uppercase tracking-[0.18em] text-ink">{concept.name}</h1>
         {concept.summary && <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-muted">{concept.summary}</p>}
 
-        <section aria-labelledby="notes-title" className="mt-16">
-          <h2 id="notes-title" className="sheet__title">Coach notes</h2>
-          <CoachNotes insights={concept.insights} conflicts={concept.conflicts} empty="Awaiting coach notes." />
-        </section>
+        {concept.article.length > 0 ? (
+          <section aria-label={concept.name} className="mt-16">
+            <ConceptArticle article={concept.article} terms={concept.terms} />
+          </section>
+        ) : (
+          <section aria-labelledby="notes-title" className="mt-16">
+            <h2 id="notes-title" className="sheet__title">Coach notes</h2>
+            <CoachNotes insights={concept.insights} conflicts={concept.conflicts} empty="Awaiting coach notes." />
+          </section>
+        )}
 
         <section aria-labelledby="me-title" className="mt-16">
           <h2 id="me-title" className="sheet__title">Your notes</h2>
@@ -76,6 +84,13 @@ export default async function ConceptPage({ params }: { params: Promise<{ concep
             <p className="text-sm italic text-ink-faint">Not applied in any Matchup Section yet.</p>
           )}
         </section>
+
+        {concept.article.length > 0 && concept.references.length > 0 && (
+          <section aria-labelledby="references-title" className="mt-16">
+            <h2 id="references-title" className="sheet__title">References</h2>
+            <ConceptReferences references={concept.references} />
+          </section>
+        )}
       </div>
     </div>
   );

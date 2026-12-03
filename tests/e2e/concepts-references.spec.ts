@@ -67,3 +67,14 @@ test("pressing / opens search, and Enter jumps to the first match", async ({ pag
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/mid\/matchup\/orianna--syndra\?as=orianna/);
 });
+
+test("a General Concept with an article reads as one text, signs named strategies and ends with References", async ({ page }) => {
+  await page.goto("/concepts/recall-timing");
+  const article = page.getByRole("region", { name: "Recall Timing" });
+  await expect(article).toContainText("A recall is planned before the game.");
+  await expect(article.getByRole("heading", { name: "What to buy" })).toBeVisible();
+  await expect(article.getByText("7-minute recall")).toBeVisible();
+  await expect(article.getByRole("link", { name: "Coach Curtis" })).toHaveAttribute("href", "https://www.youtube.com/watch?v=e2e&t=34");
+  await expect(page.getByRole("region", { name: "Coach notes" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "References" })).toContainText("Coach Curtis. youtube.com/watch?v=e2e @ 0:34");
+});

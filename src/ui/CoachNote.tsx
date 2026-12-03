@@ -48,10 +48,9 @@ function Note({ insight }: { insight: NoteInsight }) {
   return (
     <li>
       <article className={insight.outdated ? "opacity-70" : ""}>
-        {(insight.unreviewed || insight.outdated) && (
+        {insight.outdated && (
           <p className="mb-1.5 flex flex-wrap gap-2">
-            {insight.unreviewed && <span className="chip !border-lavender-300/50 !text-lavender-200">Unreviewed</span>}
-            {insight.outdated && <span className="chip !text-ink-faint">Possibly outdated · {insight.patch}</span>}
+            <span className="chip !text-ink-faint">Possibly outdated · {insight.patch}</span>
           </p>
         )}
         <p className="leading-relaxed text-ink-muted">{insight.claim}</p>

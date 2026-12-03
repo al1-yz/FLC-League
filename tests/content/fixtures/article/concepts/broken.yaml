@@ -1,0 +1,11 @@
+name: Broken
+insights: []
+terms:
+  - { id: no-time, name: Untimed, source: vid, link: "https://example.com/v2" }
+  - { id: ok, name: Fine, source: coach-a, link: "https://example.com/a2" }
+  - { id: ok, name: Twice, source: coach-a, link: "https://example.com/a3" }
+  - { id: no-name, source: coach-a, link: "https://example.com/a4" }
+article:
+  - text: Uses [[ok]] and [[ghost]].
+  - heading: No text
+  - text: Uses [[ok]] only.

@@ -1,0 +1,13 @@
+name: Recall Timing
+summary: When to go back.
+insights:
+  - { id: e2e-rt-1, claim: Recall on the wave before a cannon wave., source: coach-curtis, link: "https://www.youtube.com/watch?v=e2e", locator: "0:34", noted: 2026-12-01, collectedBy: claude }
+terms:
+  - { id: seven, name: 7-minute recall, source: coach-curtis, link: "https://www.youtube.com/watch?v=e2e", locator: "0:34" }
+article:
+  - text: |
+      A recall is planned before the game.
+
+      Push the 7:00 wave and recall: the [[seven]] puts you first on Grubs.
+  - heading: What to buy
+    text: Spend all of it on stats.

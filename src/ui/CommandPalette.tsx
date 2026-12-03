@@ -120,8 +120,8 @@ export function CommandPalette({ entries }: { entries: PaletteEntry[] }) {
 /** Top bar button that opens the palette, for mouse users. */
 export function SearchButton() {
   return (
-    <button type="button" onClick={() => window.dispatchEvent(new Event("flc:search"))} className="chip hover:!text-ink" aria-label="Search (press /)">
-      Search <kbd className="rounded border border-ink-faint/40 px-1.5 text-[0.7rem]">/</kbd>
+    <button type="button" onClick={() => window.dispatchEvent(new Event("flc:search"))} className="topbar__item flex items-center gap-2 text-[0.85rem] uppercase tracking-[0.18em]" aria-label="Search (press /)">
+      Search <kbd className="rounded border border-ink-faint/40 px-1.5 text-[0.7rem] normal-case tracking-normal">/</kbd>
     </button>
   );
 }

@@ -1,10 +1,6 @@
-import { cpSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadKnowledgeBase } from "@/content";
 import { SECTIONS, sectionsFor } from "@/content";
-import { flagConflict } from "@/user-data";
 
 /** Feature 001 amendment: tickets 18–21 (D22.2–D22.6, D23.6, D24.1–D24.3). */
 const { kb, report } = loadKnowledgeBase("tests/content/fixtures/amend");
@@ -41,13 +37,6 @@ describe("Ticket 18: several Sources on one Insight", () => {
     ]);
     expect(kb.opponent("akali").insights.find((i) => i.id === "ak-b")?.alsoCredited).toEqual([]);
   });
-
-  it("the review list names every credited Source", () => {
-    expect(kb.unreviewed().find((i) => i.id === "multi")?.alsoCredited).toEqual([
-      { id: "coach-b", name: "Coach B" },
-      { id: "vid", name: "Video Coach" },
-    ]);
-  });
 });
 
 describe("Ticket 19: Conflicts in General Concept and champion files", () => {
@@ -63,19 +52,6 @@ describe("Ticket 19: Conflicts in General Concept and champion files", () => {
     expect(issue("c-missing")).toEqual(["R-CONFLICT"]);
     expect(issue("c-elsewhere")).toEqual(["R-CONFLICT"]);
     expect(issue("c-self")).toEqual(["R-CONFLICT"]);
-  });
-
-  it("the user can flag a Conflict inside a General Concept or a champion, not across them", () => {
-    const dir = mkdtempSync(join(tmpdir(), "flc-amend-"));
-    cpSync("tests/content/fixtures/amend", dir, { recursive: true });
-    expect(flagConflict(dir, "rt-plain", "rt-go")).toEqual({ ok: true });
-    expect(loadKnowledgeBase(dir).kb.concept("recall-timing").conflicts).toContainEqual(["rt-plain", "rt-go"]);
-    expect(flagConflict(dir, "rt-plain", "ak-b")).toEqual({ ok: false, reason: expect.stringContaining("same Matchup, General Concept or champion") });
-  });
-
-  it("the review operations see concept and champion Conflicts", () => {
-    expect(kb.locate("rt-stay")?.conflictsWith).toEqual(["rt-go"]);
-    expect(kb.locate("ak-b")?.conflictsWith).toEqual(["ak-a"]);
   });
 });
 

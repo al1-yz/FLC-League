@@ -55,7 +55,6 @@ Content is collected outside the app, by Claude on demand or by the user by hand
 3. **Given** an Insight whose Source has no link, or a video Source without a timestamp, **When** content is loaded, **Then** it is reported as invalid (I1, I3).
 4. **Given** content for a Matchup where neither champion is a Focus Champion of that Lane, **When** content is loaded, **Then** it is reported as invalid (I4).
 5. **Given** an Insight with a General Concept as its subject and no Patch, **When** content is loaded, **Then** it is accepted (I2).
-6. **Given** newly loaded content collected by Claude, **When** it is displayed, **Then** it carries the Unreviewed badge.
 
 ---
 
@@ -88,7 +87,7 @@ From a persistent sidebar, the user picks a Lane, then a Focus Champion, and see
 **Acceptance Scenarios**:
 
 1. **Given** the app is open on any page, **When** the user looks at the sidebar, **Then** it shows Lanes (Mid, Bot) with their Focus Champions, plus entries for Archetypes, Opponents and General Concepts.
-2. **Given** a Focus Champion page, **When** it opens, **Then** the table view is shown, listing each Matchup with Opponent, Opponent's Primary Archetype, the user's Verdict difficulty, statistical difficulty (or "not available"), number of Insights and number of Unreviewed Insights.
+2. **Given** a Focus Champion page, **When** it opens, **Then** the table view is shown, listing each Matchup with Opponent, Opponent's Primary Archetype, the user's Verdict difficulty, statistical difficulty (or "not available"), and number of Insights (D25.3).
 3. **Given** the table, **When** the user sorts by any column, **Then** rows reorder accordingly.
 4. **Given** the radial graph view, **When** it is shown, **Then** each Opponent is a node colored by the selected difficulty signal (Verdict by default, switchable to statistical), and nodes without that signal are shown as neutral.
 5. **Given** Akali vs Zed (Mid) content exists, **When** the user opens either Akali's or Zed's page, **Then** that Matchup appears on both, shown from the respective champion's perspective (I5, ADR 0002).
@@ -96,21 +95,9 @@ From a persistent sidebar, the user picks a Lane, then a Focus Champion, and see
 
 ---
 
-### User Story 5 - Review Claude-collected Insights (Priority: P2)
+### User Story 5 - Review Claude-collected Insights (removed)
 
-The user goes through Unreviewed Insights, approves the good ones, rejects the wrong ones, and flags pairs that contradict each other as Conflicts.
-
-**Why this priority**: Keeps the knowledge base trustworthy (I13) while allowing immediate use of new content.
-
-**Independent Test**: Load content with 5 Unreviewed Insights. Approve 3, reject 1, flag 1 pair as a Conflict, restart, and check the result.
-
-**Acceptance Scenarios**:
-
-1. **Given** Unreviewed Insights exist, **When** the user opens the review view, **Then** they are listed with their Matchup or General Concept, section, Source and Patch.
-2. **Given** an Unreviewed Insight, **When** the user approves it, **Then** the badge is removed everywhere it appears, and this persists after restart.
-3. **Given** an Unreviewed Insight, **When** the user rejects it, **Then** it is permanently deleted from the content and no longer appears anywhere (I13).
-4. **Given** two Insights with the same subject and section, **When** the user flags them as a Conflict, **Then** they are displayed side by side as conflicting from then on (I12, I17).
-5. **Given** two Insights with different subjects or sections, **When** the user tries to flag them as a Conflict, **Then** the app refuses and explains why (I17).
+Removed on 2026-12-03 (D25.3): the coaches are trusted Sources, so collected Insights are shown without review. The user still adds their own notes.
 
 ---
 
@@ -235,12 +222,12 @@ In a Matchup's Statistics section, the user sees hand-recorded Third-party Refer
 - **FR-022**: Users MUST be able to create and edit one Verdict per Matchup per Patch: difficulty 1–5, confidence (low, medium, high), free notes; the current Patch and the date are recorded automatically (D5.5). Editing on the same Patch replaces that Patch's Verdict; recording on a newer Patch creates a new one and keeps older ones as history.
 - **FR-022a**: A Matchup page MUST show the latest Verdict prominently and list earlier Verdicts (Patch, difficulty, confidence, date). The latest Verdict is the one used for difficulty in tables and the radial graph.
 - **FR-023**: Users MUST be able to add, edit and delete Me notes in any Matchup section and on any General Concept. Me notes MUST be credited to "Me" and displayed distinctly from external Insights.
-- **FR-024**: Users MUST be able to approve or reject Unreviewed Insights. Approval removes the Unreviewed badge; rejection permanently deletes the Insight and any Conflict it belongs to (I13).
-- **FR-025**: Users MUST be able to flag two Insights as a Conflict only if they share subject and section (for General Concepts and champions, the subject alone); otherwise the system MUST refuse with an explanation (I17, D24.3).
+- **FR-024**: *Removed (D25.3).* Collected Insights are not reviewed in the app.
+- **FR-025**: *Removed (D25.3).* Conflicts are written in the content files (FR-021, D24.3).
 - **FR-026**: All in-app edits MUST persist across app restarts and MUST be stored in the same plain-text content format (FR-006), so that Claude and version control can read them.
-- **FR-026b**: The system MUST store the user's own data (Verdicts, Me notes, review decisions, Conflict flags) separately from Claude-collected content, so that writing one never overwrites the other. The only app write into collected content is deleting a rejected Insight (FR-024), which MUST touch only that Insight's entry.
+- **FR-026b**: The system MUST store the user's own data (Verdicts, Me notes, mastery) separately from Claude-collected content, so that writing one never overwrites the other. The app MUST NOT write into collected content (D25.3).
 - **FR-026c**: When content changes on disk while the app is open, the system MUST reload it and re-validate it automatically, without losing unsaved in-app input.
-- **FR-026a**: All content (external Insights, Sources, Conflicts, General Concepts, Third-party References, Verdicts, Me notes, review state) MUST live in a separate content repository whose location is configured by path. The public code repository MUST contain no collected content, only the format documentation and a small demo dataset written by the user.
+- **FR-026a**: All content (external Insights, Sources, Conflicts, General Concepts, Third-party References, Verdicts, Me notes, mastery) MUST live in a separate content repository whose location is configured by path. The public code repository MUST contain no collected content, only the format documentation and a small demo dataset written by the user.
 - **FR-027**: The app MUST NOT offer any way to create or edit external (non-Me) Insights' text in-app (ADR 0001).
 
 **Navigation and pages**
@@ -250,9 +237,9 @@ In a Matchup's Statistics section, the user sees hand-recorded Third-party Refer
 - **FR-030**: The radial graph MUST color Opponents by one difficulty signal at a time (Verdict by default, switchable to statistical); it MUST NOT combine the two (I10).
 - **FR-031**: Users MUST be able to open a Matchup against any catalog champion from a Focus Champion page, even with no existing content.
 - **FR-032**: Opponent pages MUST show Archetypes, champion-level Insights and links to all Matchups involving that champion.
-- **FR-033**: General Concept pages MUST show their Insights, Me notes and an "Applied in" list of linked Matchup sections.
+- **FR-033**: General Concept pages MUST show the concept's article (our own text; named strategies signed inline with their Sources), Me notes, an "Applied in" list of linked Matchup sections, and a References list of every Source the concept draws on (D25.1, D25.2). A concept without an article shows its credited Insights instead.
 - **FR-034**: Archetype Matchup pages MUST show authored Insights, the champions per Primary Archetype, links to existing Matchups between them, and a "not yet available" placeholder for computed figures.
-- **FR-035**: A review view MUST list all Unreviewed Insights with Matchup or General Concept, section, Source and Patch.
+- **FR-035**: *Removed (D25.3).*
 
 **Statistics (third-party only in this feature)**
 
@@ -276,7 +263,7 @@ In a Matchup's Statistics section, the user sees hand-recorded Third-party Refer
 - **Patch**: a game version from the catalog (e.g. 16.22); the most recent is the current Patch.
 - **Matchup**: an unordered champion pair in one Lane with at least one Focus Champion; owns sections, Insights, an optional Verdict and Third-party References.
 - **Section**: one of the fixed template slots of a Matchup; some are lane-conditional; linked to General Concepts.
-- **Insight**: a credited paraphrased claim about a Matchup (section + side), champion, Archetype Matchup or General Concept, with Source, link, optional locator, optional short quote, Patch (except General Concepts), noted date and review status.
+- **Insight**: a credited paraphrased claim about a Matchup (section + side), champion, Archetype Matchup or General Concept, with Source, link, optional locator, optional short quote, Patch (except General Concepts), noted date and who collected it (informational only, D25.3).
 - **Source**: a credited origin with a name, kind and home link; "Me" is a Source.
 - **Conflict**: an explicit link between two Insights with the same subject and section.
 - **Verdict**: the user's difficulty (1–5), confidence, notes, Patch and date for one Matchup; at most one per Matchup per Patch, older ones kept as history.

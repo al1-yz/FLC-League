@@ -13,7 +13,7 @@ const id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/).describe("Lowercase letters,
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("ISO date, e.g. 2026-11-09.");
 const patch = z.string().regex(/^\d+\.\d+$/).describe('Game Patch, quoted so YAML keeps it a string, e.g. "16.22".');
 const lane = z.enum(["mid", "bot"]);
-const collectedBy = z.enum(["claude", "user"]).describe("Who wrote this entry. Entries by claude show as Unreviewed until the user approves them.");
+const collectedBy = z.enum(["claude", "user"]).describe("Who wrote this entry (claude or user). Informational only.");
 
 /** A Source credited after the first one (D24.1): same rules as source/link/locator. */
 const credit = z.strictObject({
@@ -106,6 +106,31 @@ export const files = {
       summary: z.string().optional(),
       insights: z.array(conceptInsight).default([]),
       conflicts: z.array(conflict).default([]),
+      article: z
+        .array(
+          z.strictObject({
+            heading: z.string().optional(),
+            text: z
+              .string()
+              .min(1)
+              .describe("Our own text, paragraphs split by a blank line. **bold** is allowed; [[term-id]] names a term of this file and shows its credit."),
+          }),
+        )
+        .default([])
+        .describe("The concept written as one text in our words (D25.1). Every Source of the Insights and terms is listed under References."),
+      terms: z
+        .array(
+          z.strictObject({
+            id,
+            name: z.string().min(1).describe('The strategy name as its Source coined it, e.g. "7-minute recall".'),
+            source: id.describe("The Source that names it."),
+            link: z.url(),
+            locator: z.string().optional().describe("Timestamp. Required when the Source's medium is video."),
+            alsoCredited: z.array(credit).optional(),
+          }),
+        )
+        .default([])
+        .describe("Named strategies (D25.2): the only places the article signs a Source inline."),
     })
     .describe("concepts/<conceptId>.yaml"),
   "archetype-matchup": z

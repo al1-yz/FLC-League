@@ -13,7 +13,6 @@ const COLUMNS: Column[] = [
   { id: "verdict", label: "Your verdict", value: (m) => m.verdict },
   { id: "statistical", label: "Statistical", value: () => undefined },
   { id: "insights", label: "Insights", value: (m) => m.insights },
-  { id: "unreviewed", label: "Unreviewed", value: (m) => m.unreviewed },
 ];
 
 /** The Focus Champion's Matchups, sortable by every column (FR-029). Empty values sort last. */
@@ -70,7 +69,6 @@ export function MatchupTable({ matchups, focus }: { matchups: MatchupSummary[]; 
             <td className={m.verdict ? "text-blush-300" : ""}>{m.verdict ? `${m.verdict} / 5` : "—"}</td>
             <td className="text-ink-faint">not available</td>
             <td className="tabular-nums">{m.insights}</td>
-            <td className={`tabular-nums ${m.unreviewed ? "text-lavender-200" : ""}`}>{m.unreviewed}</td>
           </tr>
           );
         })}

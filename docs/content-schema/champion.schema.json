@@ -90,7 +90,7 @@
               "claude",
               "user"
             ],
-            "description": "Who wrote this entry. Entries by claude show as Unreviewed until the user approves them."
+            "description": "Who wrote this entry (claude or user). Informational only."
           },
           "patch": {
             "description": "Optional game Patch, e.g. \"16.22\" (D23.6). Without one the Insight is never marked outdated.",

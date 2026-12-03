@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { FocusChampion } from "@/content";
 import { SearchButton } from "./CommandPalette";
+import { LaneMenu } from "./LaneMenu";
 
 /**
- * Floating top bar (D16.2, D17.1): wordmark left, navigation centred, Patch right.
- * Lanes open a small menu of their Focus Champions.
+ * Floating top bar (D16.2, D17.1, D25.3): wordmark left, navigation centred, Search right. A content
+ * problem adds a warning next to Search; with clean content only Search shows.
  */
-export function TopBar({ mid, bot, patch, issues, unreviewed }: { mid: FocusChampion[]; bot: FocusChampion[]; patch: string; issues: number; unreviewed: number }) {
+export function TopBar({ mid, bot, issues }: { mid: FocusChampion[]; bot: FocusChampion[]; issues: number }) {
   return (
     <header className="topbar">
       <nav aria-label="Main" className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-6 py-3.5">
@@ -27,43 +28,16 @@ export function TopBar({ mid, bot, patch, issues, unreviewed }: { mid: FocusCham
             </Link>
           </li>
         </ul>
-        <span className="flex items-center gap-2 justify-self-end">
-          <SearchButton />
-          {unreviewed > 0 && (
-            <Link href="/review" className="chip !border-lavender-300/50 !text-lavender-200 hover:!bg-lavender-300/10">
-              {unreviewed} to review
-            </Link>
-          )}
+        <span className="flex items-center gap-1 justify-self-end">
           {issues > 0 && (
-            <Link href="/validation" className="chip !border-blush-400/50 !text-blush-300 hover:!bg-blush-400/10">
+            <Link href="/validation" className="topbar__item flex items-center gap-2 text-[0.85rem] uppercase tracking-[0.18em] !text-blush-300">
               <span className="size-1.5 rounded-full bg-blush-400" aria-hidden="true" />
               {issues} content issue{issues === 1 ? "" : "s"}
             </Link>
           )}
-          <Link href="/validation" className="chip" title="Catalog and content status">
-            Patch {patch}
-          </Link>
+          <SearchButton />
         </span>
       </nav>
     </header>
-  );
-}
-
-function LaneMenu({ label, lane, champions }: { label: string; lane: string; champions: FocusChampion[] }) {
-  return (
-    <li className="group relative">
-      <Link href={`/${lane}`} className="topbar__item">
-        {label}
-      </Link>
-      <ul className="topbar__menu">
-        {champions.map((c) => (
-          <li key={c.id}>
-            <Link href={`/${lane}/${c.id}`} className="block rounded-lg px-3 py-2 normal-case tracking-normal text-ink-muted hover:bg-lavender-300/10 hover:text-ink">
-              {c.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </li>
   );
 }

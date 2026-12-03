@@ -32,8 +32,6 @@ All content lives in a separate, private folder. The app finds it through `LOLME
 └── me/                                   # written ONLY by the app
     ├── verdicts.yaml
     ├── notes.yaml
-    ├── review.yaml
-    ├── conflicts.yaml
     └── mastery.yaml
 ```
 
@@ -43,13 +41,10 @@ All content lives in a separate, private folder. The app finds it through `LOLME
 |---|---|---|
 | `catalog/` | `npm run catalog:refresh` | Never edit by hand. |
 | `config/`, `sources/`, `champions/`, `matchups/`, `concepts/`, `archetype-matchups/` | Claude or the user, in an editor | The app never edits the text of these files. |
-| `me/` | The app | The user's Verdicts, Me notes, approvals, flagged Conflicts and mastery per Focus Champion. Never write here by hand. |
+| `me/` | The app | The user's Verdicts, Me notes and mastery per Focus Champion. Never write here by hand. |
 
-The one exception: when the user rejects an Unreviewed Insight in the app, the app deletes that
-single entry (and any Conflict naming it) from its file.
-
-For that deletion to work, write each Insight in **block style**, one `- ` item per entry, as in the
-examples below. Do not put the whole `insights` list on one line.
+Collected Insights are not reviewed in the app (D25.3): the coaches are trusted Sources. Write each
+Insight in **block style**, one `- ` item per entry, as in the examples below.
 
 ## Rules for every Insight
 
@@ -68,8 +63,8 @@ examples below. Do not put the whole `insights` list on one line.
   General Concept Insights must not have one.
 - **Ids.** Lowercase letters, digits and dashes. Each Insight id is unique across the whole
   repository. A good pattern is `<lane>-<a>-<b>-0001` for Matchups and `<subject>-0001` elsewhere.
-- **`collectedBy`.** Use `claude` for what Claude collects; it shows as Unreviewed until the user
-  approves it. Use `user` for what the user writes by hand.
+- **`collectedBy`.** Use `claude` for what Claude collects and `user` for what the user writes by
+  hand. It is information only; the app shows both the same way.
 - **`noted`** is the day you collected the Insight, as `YYYY-MM-DD`.
 
 ## Sources
@@ -277,6 +272,18 @@ file, or without Archetypes, is shown as "not classified".
 File: `concepts/<conceptId>.yaml`. A patch-independent fundamental. Its Insights have **no**
 `patch`, `section`, `about` or `spike`.
 
+The page shows the concept as one text, the **`article`**, written in our own words from the
+Insights, like a paper (D25.1). No coach is named in the text, and disagreements are described
+without names. Every Source the Insights and terms credit is listed automatically under
+**References** at the end. The Insights stay in the file as the evidence the article is written
+from, and they show instead while a concept has no article yet.
+
+- `article` is a list of parts, each with an optional `heading` and a `text`. Split paragraphs with
+  a blank line (use `text: |`). Lines starting with `- ` become a list. `**bold**` is allowed.
+- A Source is signed inline only when it **named a strategy** (D25.2), such as the 7-minute recall.
+  Add the strategy to `terms` (`id`, `name`, `source`, `link`, `locator` for video, optional
+  `alsoCredited`) and write `[[term-id]]` in the text; the page shows the name with its credits.
+
 ```yaml file=concepts/wave-management.yaml
 name: Wave Management
 summary: Controlling where the minion wave meets, to make trades and recalls safe.
@@ -297,6 +304,21 @@ insights:
 conflicts:                        # also allowed in champion files: two Insights of this file
   - id: wave-management-c01
     insights: [wave-management-0001, wave-management-0002]
+terms:
+  - id: slow-push-freeze
+    name: Slow-push freeze
+    source: coach-example
+    link: https://www.youtube.com/watch?v=example4
+    locator: "04:30"
+article:
+  - text: |
+      Where the wave meets decides who can trade and who can recall safely.
+
+      A freeze near your own tower denies farm and exposes the opponent to ganks, which is what the
+      [[slow-push-freeze]] builds on.
+  - heading: Solo queue
+    text: |
+      In solo queue a freeze rarely holds for long, so pushing and roaming often pays more.
 ```
 
 The concept page lists the Matchup Sections that apply it. That list comes from
@@ -357,6 +379,7 @@ rest of its file down, except for the file-level rules.
 | R-ABOUT | `about` is one of the two champions or `both`; a Reference's `forChampion` is one of the two | entry |
 | R-ID | Insight ids are unique across the repository | entry |
 | R-RANK | A Reference's `rankFilter` is Emerald or higher | entry |
+| R-ARTICLE | Every `[[term-id]]` in a General Concept article names a valid term of that file (terms follow R-SRC and R-ID too) | that article part |
 | R-CONFLICT | A Conflict links two different, valid Insights of the same file (in a Matchup, of the same Section) | entry |
 | R-CONCEPT | `section-concepts.yaml` names an existing Section and existing concepts | entry |
 | R-ARCH | Archetypes exist in `config/archetypes.yaml`; secondary differs from primary | that Archetype, or the Archetype Matchup file |
@@ -372,4 +395,5 @@ rest of its file down, except for the file-level rules.
 3. Patches, if any, are quoted strings; General Concept Insights have none.
 4. Claims are paraphrased; quotes are one short sentence.
 5. Sources that agree share one Insight (`alsoCredited`); contradicting Insights are linked as a Conflict, not merged.
-6. Open `/validation` in the app: it must show no issues for your files.
+6. A General Concept article is in your own words; only named strategies are signed, through `terms`.
+7. Open `/validation` in the app: it must show no issues for your files.

@@ -11,6 +11,8 @@ test("landing introduces FLC and the top bar leads to a Focus Champion", async (
   await nav.getByText("Mid lane").hover();
   await nav.getByRole("link", { name: "Orianna" }).click();
   await expect(page).toHaveURL(/\/mid\/orianna$/);
+  // The menu closes after a pick, even with the pointer still over it.
+  await expect(nav.getByRole("link", { name: "Orianna" })).toBeHidden();
 });
 
 test("champion page shows the capsule readings and its Matchups", async ({ page }) => {

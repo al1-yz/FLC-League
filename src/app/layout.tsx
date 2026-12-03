@@ -43,7 +43,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     ...kb.concepts().map((c) => ({ label: c.name, hint: "Concept", href: `/concepts/${c.id}` })),
     ...kb.archetypeMatchups().map((a) => ({ label: `${a.names[0]} vs ${a.names[1]}`, hint: `${laneName[a.lane]} · Archetypes`, href: `/archetypes/${a.key}` })),
     ...lanes.map((lane) => ({ label: `${laneName[lane]} lane`, hint: "Lane", href: `/${lane}` })),
-    { label: "Review", hint: "Page", href: "/review" },
     { label: "Content report", hint: "Page", href: "/validation" },
     ...kb.champions().map((c) => ({ label: c.name, hint: "Opponent", href: `/opponents/${c.id}`, icon: c.icon })),
   ];
@@ -55,7 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <LiveReload />
         <ScrollDepth />
         <CommandPalette entries={entries} />
-        <TopBar mid={kb.focusChampions("mid")} bot={kb.focusChampions("bot")} patch={kb.currentPatch()} issues={report.issues.length} unreviewed={kb.unreviewed().length} />
+        <TopBar mid={kb.focusChampions("mid")} bot={kb.focusChampions("bot")} issues={report.issues.length} />
         <main className="flex-1">{children}</main>
         <footer className="mx-auto max-w-4xl px-10 py-6 text-center text-[0.8rem] leading-relaxed text-ink-faint">
           FLC isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or
