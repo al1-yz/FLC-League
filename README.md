@@ -44,9 +44,13 @@ Stack: Next.js (App Router), TypeScript, Tailwind CSS, Zod, YAML. Tests: Vitest 
 Needs Node.js 24 or newer.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
+
+Use `npm ci`, not `npm install`: on Windows, `npm install` drops the native rolldown package that Vitest
+needs and rewrites `package-lock.json` without the other platforms' packages. Run `npm install` only to
+change dependencies, and don't commit a lockfile it rewrote that way.
 
 Open http://localhost:3000. Without further setup the app shows the small hand-written example in
 `demo-content/`, with no champion art.

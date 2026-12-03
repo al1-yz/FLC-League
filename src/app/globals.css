@@ -378,7 +378,13 @@ a:hover > .rail-node {
   padding: 0.5rem 0.9rem;
   border-radius: 10px;
   color: var(--color-ink-muted);
+  white-space: nowrap;
   transition: color 0.3s, background 0.3s;
+}
+/* Narrow windows: tighten the bar instead of wrapping its labels onto two lines. */
+@media (max-width: 1000px) {
+  .topbar nav { padding-inline: 1rem; }
+  .topbar__item { padding-inline: 0.5rem; letter-spacing: 0.08em; }
 }
 .group:hover > .topbar__item,
 .topbar__item:hover {
