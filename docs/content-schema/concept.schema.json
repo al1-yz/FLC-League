@@ -43,6 +43,34 @@
             "description": "Timestamp such as \"07:42\". Required when the Source medium is video.",
             "type": "string"
           },
+          "alsoCredited": {
+            "description": "Other Sources that make the same point (D24.2). The first Source stays in source/link/locator.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$",
+                  "description": "File name (without .yaml) of a Source under sources/."
+                },
+                "link": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Where this Source makes the point."
+                },
+                "locator": {
+                  "description": "Timestamp. Required when this Source's medium is video.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source",
+                "link"
+              ],
+              "additionalProperties": false
+            }
+          },
           "noted": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -64,6 +92,44 @@
           "link",
           "noted",
           "collectedBy"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "conflicts": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "Lowercase letters, digits and dashes. Insight ids are unique across the whole repository."
+          },
+          "insights": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "description": "Lowercase letters, digits and dashes. Insight ids are unique across the whole repository."
+              },
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "description": "Lowercase letters, digits and dashes. Insight ids are unique across the whole repository."
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Two different Insight ids of this file. In a Matchup, both must be in the same Section."
+          }
+        },
+        "required": [
+          "id",
+          "insights"
         ],
         "additionalProperties": false
       }

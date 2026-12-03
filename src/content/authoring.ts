@@ -15,6 +15,13 @@ const patch = z.string().regex(/^\d+\.\d+$/).describe('Game Patch, quoted so YAM
 const lane = z.enum(["mid", "bot"]);
 const collectedBy = z.enum(["claude", "user"]).describe("Who wrote this entry. Entries by claude show as Unreviewed until the user approves them.");
 
+/** A Source credited after the first one (D24.1): same rules as source/link/locator. */
+const credit = z.strictObject({
+  source: id.describe("File name (without .yaml) of a Source under sources/."),
+  link: z.url().describe("Where this Source makes the point."),
+  locator: z.string().optional().describe("Timestamp. Required when this Source's medium is video."),
+});
+
 const insightCommon = {
   id,
   claim: z.string().min(1).describe("The Insight, paraphrased in your own words. Never a transcript."),
@@ -22,9 +29,15 @@ const insightCommon = {
   source: id.describe("File name (without .yaml) of a Source under sources/."),
   link: z.url().describe("Where the claim can be checked."),
   locator: z.string().optional().describe('Timestamp such as "07:42". Required when the Source medium is video.'),
+  alsoCredited: z
+    .array(credit)
+    .optional()
+    .describe("Other Sources that make the same point (D24.2). The first Source stays in source/link/locator."),
   noted: date.describe("The day the Insight was collected."),
   collectedBy,
 };
+
+const optionalPatch = patch.optional().describe('Optional game Patch, e.g. "16.22" (D23.6). Without one the Insight is never marked outdated.');
 
 export const matchupInsight = z.strictObject({
   ...insightCommon,
@@ -34,10 +47,18 @@ export const matchupInsight = z.strictObject({
     .union([z.strictObject({ level: z.number().int().min(1).max(18) }), z.strictObject({ item: z.string().describe("Item id from the Catalog.") })])
     .optional()
     .describe("Only in the power-spikes Section: the level or item of the spike."),
-  patch,
+  recall: z
+    .strictObject({ level: z.number().int().min(1).max(18).optional(), wave: z.string().optional().describe('Short text, e.g. "after crashing wave 3".') })
+    .optional()
+    .describe("Only in the recall-plan Section: when to recall. Give a level, a wave, or both."),
+  pattern: z
+    .strictObject({ setup: z.string(), trade: z.string(), followUp: z.string() })
+    .optional()
+    .describe("Only in the trading-patterns Section: the three steps of the trade; the claim says why it works."),
+  patch: optionalPatch,
 });
 
-export const championInsight = z.strictObject({ ...insightCommon, patch });
+export const championInsight = z.strictObject({ ...insightCommon, patch: optionalPatch });
 
 /** General Concepts are patch-independent: no patch field at all. */
 export const conceptInsight = z.strictObject(insightCommon);
@@ -57,7 +78,7 @@ export const reference = z.strictObject({
 
 export const conflict = z.strictObject({
   id,
-  insights: z.tuple([id, id]).describe("Two different Insight ids of this Matchup, in the same Section."),
+  insights: z.tuple([id, id]).describe("Two different Insight ids of this file. In a Matchup, both must be in the same Section."),
 });
 
 export const files = {
@@ -76,6 +97,7 @@ export const files = {
       secondaryArchetype: id.optional().describe("Must differ from the primary."),
       species: z.string().optional().describe("Lore species, from a Source."),
       insights: z.array(championInsight).default([]),
+      conflicts: z.array(conflict).default([]),
     })
     .describe("champions/<championId>.yaml"),
   concept: z
@@ -83,6 +105,7 @@ export const files = {
       name: z.string(),
       summary: z.string().optional(),
       insights: z.array(conceptInsight).default([]),
+      conflicts: z.array(conflict).default([]),
     })
     .describe("concepts/<conceptId>.yaml"),
   "archetype-matchup": z

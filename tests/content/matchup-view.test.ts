@@ -11,7 +11,7 @@ describe("Matchup view", () => {
 
     expect(view.groups.map((g) => [g.id, g.sections.map((s) => s.id)])).toEqual([
       ["overview", ["overview", "difficulty", "win-conditions"]],
-      ["timeline", ["power-spikes", "early-game", "mid-game", "late-game"]],
+      ["timeline", ["power-spikes", "recall-plan", "early-game", "mid-game", "late-game"]],
       ["trading", ["trading-patterns", "trading-stance", "cooldown-windows"]],
       ["windows", ["all-in-windows", "kill-windows", "defensive-windows"]],
       ["build", ["runes", "summoner-spells", "itemization"]],
@@ -38,7 +38,7 @@ it("gives a Bot Matchup Support influence, which Mid does not have", () => {
   const ids = kb.matchup("bot/ezreal--kaisa", "ezreal").groups.flatMap((g) => g.sections.map((s) => s.id));
 
   expect(ids).toContain("support-influence");
-  expect(ids).toHaveLength(18);
+  expect(ids).toHaveLength(19);
 });
 
 it("keeps General Concepts out of the Matchup template (they have their own pages)", () => {
@@ -46,7 +46,7 @@ it("keeps General Concepts out of the Matchup template (they have their own page
 
   const ids = kb.matchup("mid/orianna--syndra", "orianna").groups.flatMap((g) => g.sections.map((s) => s.id));
 
-  expect(ids).toHaveLength(17);
+  expect(ids).toHaveLength(18);
   for (const concept of ["tethering", "wave-management", "lane-priority", "roaming", "map-pressure"]) {
     expect(ids).not.toContain(concept);
   }

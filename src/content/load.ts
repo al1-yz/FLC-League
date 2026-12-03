@@ -3,7 +3,7 @@ import { join, basename } from "node:path";
 import { parse } from "yaml";
 import type { z } from "zod";
 import { readList } from "../user-data/files";
-import type { MeNoteRecord, VerdictRecord } from "../user-data";
+import type { MasteryRecord, MeNoteRecord, VerdictRecord } from "../user-data";
 import { SECTION_GROUPS, SECTIONS, sectionsFor, type ChampionId, type Lane, type MatchupKey } from "./domain";
 import {
   RANK_FILTERS,
@@ -21,7 +21,7 @@ import {
   thirdPartyReference,
 } from "./schemas";
 
-type Insight = z.infer<typeof looseInsight> & { link: string; patch: string };
+type Insight = z.infer<typeof looseInsight> & { link: string };
 type Reference = z.infer<typeof thirdPartyReference>;
 type Conflict = z.infer<typeof conflictEntry>;
 type Matchup = { lane: Lane; champions: [ChampionId, ChampionId]; insights: Insight[]; references: Reference[]; conflicts: Conflict[] };
@@ -29,10 +29,15 @@ type Matchup = { lane: Lane; champions: [ChampionId, ChampionId]; insights: Insi
 /** "you" = about the Focus Champion being viewed, "opponent" = about the other side, "shared" = both. */
 export type Side = "you" | "opponent" | "shared";
 
-export type InsightView = Omit<Insight, "source"> & {
+/** One credited Source of an Insight, with its own link (D24.1). */
+export type CreditView = { source: { id: string; name: string }; link: string; locator?: string };
+
+export type InsightView = Omit<Insight, "source" | "alsoCredited"> & {
   source: { id: string; name: string };
+  /** Sources credited after the first one; empty for a single-source Insight (D24.1). */
+  alsoCredited: CreditView[];
   side: Side;
-  /** From a Patch older than the current one (FR-020). */
+  /** From a Patch older than the current one (FR-020). Never set without a Patch (D23.6). */
   outdated: boolean;
   /** Collected by Claude and not yet approved by the user (I13). */
   unreviewed: boolean;
@@ -49,7 +54,9 @@ export type UnreviewedItem = {
   /** Matchup Insights only. */
   section?: { id: string; title: string };
   source: { id: string; name: string };
-  /** Absent for General Concept Insights (I2). */
+  /** The other credited Sources (D24.1). */
+  alsoCredited: { id: string; name: string }[];
+  /** Absent for General Concept Insights (I2) and for Insights without one (D23.6). */
   patch?: string;
 };
 
@@ -107,6 +114,8 @@ export type ConceptView = {
   /** Newest noted first. */
   insights: ConceptInsightView[];
   meNotes: { id: string; text: string; createdAt: string; updatedAt: string }[];
+  /** Pairs of conflicting Insight ids, shown side by side (D24.3). */
+  conflicts: [string, string][];
   /** Matchup Sections that apply this concept and have content (FR-033). */
   appliedIn: { matchup: MatchupKey; label: string; section: { id: string; title: string }; href: string }[];
 };
@@ -126,7 +135,11 @@ export type SectionView = {
   meNotes: { id: string; text: string; createdAt: string; updatedAt: string }[];
 };
 
-export type Verdict = Omit<VerdictRecord, "matchup">;
+/** A Verdict, with the mastery its champion was at on the day it was recorded (D22.10). */
+export type Verdict = Omit<VerdictRecord, "matchup"> & { mastery?: number };
+
+/** The user's mastery of a Focus Champion: the latest entry, then earlier ones newest first (D22.10). */
+export type MasteryView = { current?: { level: number; date: string }; history: { level: number; date: string }[] };
 
 export type ChampionView = { id: ChampionId; name: string; icon?: string; splash?: string; skin?: string };
 
@@ -139,9 +152,14 @@ export type ChampionProfile = ChampionView & {
 };
 
 /** A champion-level Insight (no Section or side), e.g. a general power curve (FR-032). */
-export type ChampionInsightView = Omit<InsightView, "section" | "about" | "side" | "spike">;
+export type ChampionInsightView = Omit<InsightView, "section" | "about" | "side" | "spike" | "recall" | "pattern">;
 
-export type OpponentView = ChampionProfile & { insights: ChampionInsightView[]; matchups: { key: MatchupKey; lane: Lane; other: ChampionView }[] };
+export type OpponentView = ChampionProfile & {
+  insights: ChampionInsightView[];
+  /** Pairs of conflicting champion Insight ids, shown side by side (D24.3). */
+  conflicts: [string, string][];
+  matchups: { key: MatchupKey; lane: Lane; other: ChampionView }[];
+};
 
 export type ArchetypeMatchupView = {
   key: string;
@@ -173,6 +191,7 @@ export type KnowledgeBase = {
   profile(id: ChampionId): ChampionProfile;
   matchupsFor(focus: ChampionId, lane: Lane): MatchupSummary[];
   focusChampions(lane: Lane): FocusChampion[];
+  mastery(champion: ChampionId): MasteryView;
   matchup(key: MatchupKey, perspective: ChampionId): MatchupView;
   opponent(id: ChampionId): OpponentView;
   archetypeMatchup(key: string): ArchetypeMatchupView;
@@ -199,6 +218,12 @@ function comparePatch(a: string, b: string): number {
   return a1 - b1 || a2 - b2;
 }
 const PATCH_FORMAT = /^\d+\.\d+$/;
+
+/** Newest Patch first; Insights without a Patch come last (D23.6). */
+function newestPatchFirst(a: { patch?: string }, b: { patch?: string }): number {
+  if (a.patch && b.patch) return comparePatch(b.patch, a.patch);
+  return a.patch ? -1 : b.patch ? 1 : 0;
+}
 
 function readYaml(path: string): unknown {
   return parse(readFileSync(path, "utf8"));
@@ -274,26 +299,46 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
   /** Every valid Insight by id: its file and subject. */
   const located = new Map<string, { file: string; kind: SubjectRef["kind"]; key: string; insight: Insight }>();
 
-  /** Checks shared by every external Insight: id, Source and link, Patch, quote (I1–I3). */
-  const checkCommon = (where: string, i: z.infer<typeof looseInsight> | Omit<z.infer<typeof looseInsight>, "section" | "about">, patch: "required" | "forbidden" = "required") => {
+  /** Checks shared by every external Insight: id, every credit's Source and link, Patch, quote (I1–I3, D24.1). */
+  const checkCommon = (where: string, i: Omit<z.infer<typeof looseInsight>, "section" | "about">, patch: "optional" | "forbidden" = "optional") => {
     if (seenIds.has(i.id)) report(where, "R-ID", `Insight id "${i.id}" is already used.`, i.id);
-    const source = sources.get(i.source);
-    if (!source) report(where, "R-SRC", `Source "${i.source}" does not exist.`, i.id);
-    else if (!i.link) report(where, "R-SRC", "External Insights need a link.", i.id);
-    else if (source.medium === "video" && !i.locator) report(where, "R-SRC", "Video Sources need a timestamp (locator).", i.id);
+    for (const credit of [i, ...(i.alsoCredited ?? [])]) {
+      const source = sources.get(credit.source);
+      if (!source) report(where, "R-SRC", `Source "${credit.source}" does not exist.`, i.id);
+      else if (!credit.link) report(where, "R-SRC", `Every credit needs a link (missing for "${credit.source}").`, i.id);
+      else if (source.medium === "video" && !credit.locator) report(where, "R-SRC", `Video Sources need a timestamp (locator), missing for "${credit.source}".`, i.id);
+    }
     if (patch === "forbidden") {
       if (i.patch) report(where, "R-PATCH", "General Concept Insights are patch-independent and must not carry a Patch.", i.id);
-    } else if (!i.patch || !PATCH_FORMAT.test(i.patch)) report(where, "R-PATCH", "Matchup and champion Insights need a Patch like 16.22.", i.id);
+    } else if (i.patch !== undefined && !PATCH_FORMAT.test(String(i.patch))) report(where, "R-PATCH", "A Patch, when given, looks like 16.22.", i.id);
     if (i.quote && (i.quote.length > QUOTE_LIMIT || sentenceCount(i.quote) > 1))
       report(where, "R-QUOTE", `Quotes are limited to one sentence of at most ${QUOTE_LIMIT} characters.`, i.id);
   };
+
+  /** Conflicts written in a General Concept or champion file: two different, valid Insights of that file (D24.3). */
+  const fileConflicts = (where: string, rawConflicts: Record<string, unknown>[], list: Insight[]): Conflict[] => {
+    const found: Conflict[] = [];
+    for (const raw of rawConflicts) {
+      const entryId = typeof raw.id === "string" ? raw.id : undefined;
+      const shaped = conflictEntry.safeParse(raw);
+      if (!shaped.success) {
+        report(where, "R-CONFLICT", "A Conflict links exactly two Insight ids.", entryId);
+        continue;
+      }
+      const [x, y] = shaped.data.insights.map((id) => list.find((i) => i.id === id));
+      if (!x || !y || x === y) report(where, "R-CONFLICT", "A Conflict must link two different, valid Insights of this file.", shaped.data.id);
+      else found.push(shaped.data);
+    }
+    return found;
+  };
+  const championConflicts = new Map<ChampionId, Conflict[]>();
 
   for (const [id, profile] of profiles) {
     const where = `champions/${id}.yaml`;
     const list: Insight[] = [];
     for (const raw of profile.insights) {
       const entryId = typeof raw.id === "string" ? raw.id : undefined;
-      const shaped = looseInsight.omit({ section: true, about: true, spike: true }).safeParse(raw);
+      const shaped = looseInsight.omit({ section: true, about: true, spike: true, recall: true, pattern: true }).safeParse(raw);
       if (!shaped.success) {
         report(where, "R-SHAPE", `Malformed Insight: ${shaped.error.issues[0]?.path.join(".")} ${shaped.error.issues[0]?.message}`, entryId);
         continue;
@@ -306,6 +351,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
       located.set(shaped.data.id, { file: where, kind: "champion", key: id, insight: list[list.length - 1] });
     }
     championInsights.set(id, list);
+    championConflicts.set(id, fileConflicts(where, profile.conflicts, list));
   }
   const matchups = new Map<MatchupKey, Matchup>();
 
@@ -359,6 +405,8 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         checkCommon(where, i);
         if (!allowedSections.has(i.section)) report(where, "R-SECTION", `Section "${i.section}" does not exist in the ${lane} template.`, i.id);
         else if (i.spike && i.section !== "power-spikes") report(where, "R-SECTION", "Only Power spikes Insights can name a level or item spike.", i.id);
+        else if (i.recall && i.section !== "recall-plan") report(where, "R-SECTION", "Only Recall plan Insights can carry a recall tag.", i.id);
+        else if (i.pattern && i.section !== "trading-patterns") report(where, "R-SECTION", "Only Trading patterns Insights can carry a trade pattern.", i.id);
         if (i.about !== "both" && !champions.includes(i.about))
           report(where, "R-ABOUT", `"about" must be ${a}, ${b} or both.`, i.id);
         if (issues.length > before) continue;
@@ -430,7 +478,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
       const list: Insight[] = [];
       for (const raw of rawInsights) {
         const entryId = typeof raw.id === "string" ? raw.id : undefined;
-        const shaped = looseInsight.omit({ section: true, about: true, spike: true }).safeParse(raw);
+        const shaped = looseInsight.omit({ section: true, about: true, spike: true, recall: true, pattern: true }).safeParse(raw);
         if (!shaped.success) {
           report(where, "R-SHAPE", `Malformed Insight: ${shaped.error.issues[0]?.path.join(".")} ${shaped.error.issues[0]?.message}`, entryId);
           continue;
@@ -447,7 +495,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
   }
 
   // General Concepts (FR-033): patch-independent fundamentals.
-  const concepts = new Map<string, { name: string; summary?: string; insights: Insight[] }>();
+  const concepts = new Map<string, { name: string; summary?: string; insights: Insight[]; conflicts: Conflict[] }>();
   for (const file of yamlFiles(join(contentDir, "concepts"))) {
     const where = `concepts/${file}`;
     const id = basename(file, ".yaml");
@@ -459,7 +507,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
     const list: Insight[] = [];
     for (const raw of parsed.data.insights) {
       const entryId = typeof raw.id === "string" ? raw.id : undefined;
-      const shaped = looseInsight.omit({ section: true, about: true, spike: true }).safeParse(raw);
+      const shaped = looseInsight.omit({ section: true, about: true, spike: true, recall: true, pattern: true }).safeParse(raw);
       if (!shaped.success) {
         report(where, "R-SHAPE", `Malformed Insight: ${shaped.error.issues[0]?.path.join(".")} ${shaped.error.issues[0]?.message}`, entryId);
         continue;
@@ -468,10 +516,10 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
       checkCommon(where, shaped.data, "forbidden");
       if (issues.length > before) continue;
       seenIds.add(shaped.data.id);
-      list.push({ ...shaped.data, section: "", about: "both", patch: "" } as Insight);
+      list.push({ ...shaped.data, section: "", about: "both" } as Insight);
       located.set(shaped.data.id, { file: where, kind: "concept", key: id, insight: list[list.length - 1] });
     }
-    concepts.set(id, { name: parsed.data.name, summary: parsed.data.summary, insights: list });
+    concepts.set(id, { name: parsed.data.name, summary: parsed.data.summary, insights: list, conflicts: fileConflicts(where, parsed.data.conflicts, list) });
   }
 
   // Section → General Concepts (FR-019). Unknown Sections or concepts are reported and ignored.
@@ -494,23 +542,42 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
 
   const verdicts = readList<VerdictRecord>(contentDir, "verdicts.yaml");
   const meNotes = readList<MeNoteRecord>(contentDir, "notes.yaml");
+  /** Oldest first; malformed entries are skipped. */
+  const masteryLog = readList<MasteryRecord>(contentDir, "mastery.yaml")
+    .filter((m) => m && typeof m.champion === "string" && Number.isInteger(m.level) && m.level >= 1 && m.level <= 10 && m.date)
+    .map((m) => ({ ...m, date: String(m.date) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  /** The level held on a day: the latest entry on or before it. */
+  const masteryOn = (champion: ChampionId, day: string) => masteryLog.filter((m) => m.champion === champion && m.date <= day).at(-1)?.level;
   const approved = new Set(readList<string>(contentDir, "review.yaml"));
   const isUnreviewed = (i: Insight) => i.collectedBy === "claude" && !approved.has(i.id);
 
-  // Conflicts flagged by the user (me/conflicts.yaml) join the ones written in Matchup files (I17).
+  /** The Conflict list of a Matchup, General Concept or champion; Archetype Matchups have none. */
+  const conflictsOf = (kind: SubjectRef["kind"], key: string): Conflict[] | undefined =>
+    kind === "matchup" ? matchups.get(key)?.conflicts : kind === "concept" ? concepts.get(key)?.conflicts : kind === "champion" ? championConflicts.get(key) : undefined;
+
+  // Conflicts flagged by the user (me/conflicts.yaml) join the ones written in content files (I17, D24.3).
   for (const raw of readList<unknown>(contentDir, "conflicts.yaml")) {
     const shaped = conflictEntry.safeParse(raw);
     const [x, y] = shaped.success ? shaped.data.insights.map((id) => located.get(id)) : [];
-    if (shaped.success && x && y && x !== y && x.kind === "matchup" && x.key === y.key && x.insight.section === y.insight.section)
-      matchups.get(x.key)!.conflicts.push(shaped.data);
+    const list = x && conflictsOf(x.kind, x.key);
+    if (shaped.success && x && y && list && x !== y && x.kind === y.kind && x.key === y.key && x.insight.section === y.insight.section)
+      list.push(shaped.data);
     else
-      report("me/conflicts.yaml", "R-CONFLICT", "A Conflict must link two different, valid Insights of the same Matchup Section.", shaped.success ? shaped.data.id : undefined);
+      report("me/conflicts.yaml", "R-CONFLICT", "A Conflict must link two different, valid Insights of the same Matchup Section, General Concept or champion.", shaped.success ? shaped.data.id : undefined);
   }
 
+  const creditsOf = (i: Insight): CreditView[] =>
+    (i.alsoCredited ?? []).map((c) => {
+      const { id, name } = sources.get(c.source)!;
+      return { source: { id, name }, link: c.link!, ...(c.locator && { locator: c.locator }) };
+    });
+  const isOutdated = (i: Insight) => Boolean(i.patch) && comparePatch(i.patch!, catalog.currentPatch) < 0;
+
   const toChampionInsight = (i: Insight): ChampionInsightView => {
-    const { section: _s, about: _a, spike: _sp, ...rest } = i;
+    const { section: _s, about: _a, spike: _sp, recall: _r, pattern: _p, ...rest } = i;
     const { id, name } = sources.get(i.source)!;
-    return { ...rest, source: { id, name }, outdated: comparePatch(i.patch, catalog.currentPatch) < 0, unreviewed: isUnreviewed(i) };
+    return { ...rest, source: { id, name }, alsoCredited: creditsOf(i), outdated: isOutdated(i), unreviewed: isUnreviewed(i) };
   };
 
   const subjectRef = (kind: SubjectRef["kind"], key: string): SubjectRef => {
@@ -595,7 +662,8 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         ...profile,
         insights: (championInsights.get(id) ?? [])
           .map(toChampionInsight)
-          .sort((a, b) => comparePatch(b.patch, a.patch)),
+          .sort(newestPatchFirst),
+        conflicts: (championConflicts.get(id) ?? []).map((c) => c.insights),
         matchups: [...allKeys]
           .map((key) => [key, matchupOrEmpty(key)] as const)
           .filter((entry): entry is readonly [string, Matchup] => Boolean(entry[1]) && entry[1]!.champions.includes(id))
@@ -619,7 +687,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         key,
         lane,
         archetypes: ids.map((id, i) => ({ id, name: archetypeName(id)!, champions: [a, b][i] })),
-        insights: (archetypeMatchups.get(key)?.insights ?? []).map(toChampionInsight).sort((x, y) => comparePatch(y.patch, x.patch)),
+        insights: (archetypeMatchups.get(key)?.insights ?? []).map(toChampionInsight).sort(newestPatchFirst),
         matchups: [...matchups.entries()].filter(([, m]) => m.lane === lane && between(m)).map(([k]) => k),
       };
     },
@@ -630,6 +698,10 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         names: [archetypeName(am.archetypes[0])!, archetypeName(am.archetypes[1])!] as [string, string],
         insights: am.insights.length,
       }));
+    },
+    mastery(id) {
+      const mine = masteryLog.filter((m) => m.champion === id).map(({ level, date }) => ({ level, date })).reverse();
+      return mine.length ? { current: mine[0], history: mine.slice(1) } : { history: [] };
     },
     focusChampions(lane) {
       return focus[lane].map((id) => ({ id, name: champion(id).name, lane }));
@@ -655,6 +727,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
             return rest;
           })
           .sort((x, y) => String(y.noted).localeCompare(String(x.noted))),
+        conflicts: c.conflicts.map((x) => x.insights),
         meNotes: meNotes
           .filter((n) => "concept" in n.target && n.target.concept === id)
           .map(({ id, text, createdAt, updatedAt }) => ({ id, text, createdAt, updatedAt })),
@@ -689,6 +762,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
             subject: subjectRef(l.kind, l.key),
             ...(section && { section }),
             source: { id, name },
+            alsoCredited: creditsOf(l.insight).map((c) => c.source),
             ...(l.insight.patch && { patch: l.insight.patch }),
           };
         });
@@ -703,10 +777,9 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         subject: subjectRef(l.kind, l.key),
         ...(section && { section }),
         unreviewed: isUnreviewed(l.insight),
-        conflictsWith:
-          l.kind === "matchup"
-            ? matchups.get(l.key)!.conflicts.filter((c) => c.insights.includes(insightId)).map((c) => c.insights.find((id) => id !== insightId)!)
-            : [],
+        conflictsWith: (conflictsOf(l.kind, l.key) ?? [])
+          .filter((c) => c.insights.includes(insightId))
+          .map((c) => c.insights.find((id) => id !== insightId)!),
       };
     },
     matchup(key, perspective) {
@@ -721,12 +794,12 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         return {
           ...i,
           source: { id, name },
+          alsoCredited: creditsOf(i),
           side: i.about === "both" ? "shared" : i.about === perspective ? "you" : "opponent",
-          outdated: comparePatch(i.patch, catalog.currentPatch) < 0,
+          outdated: isOutdated(i),
           unreviewed: isUnreviewed(i),
         };
       };
-      const freshestFirst = (a: InsightView, b: InsightView) => comparePatch(b.patch, a.patch);
 
       return {
         key,
@@ -737,7 +810,10 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         ...(() => {
           const mine = verdicts
             .filter((v) => v.matchup === key)
-            .map(({ matchup: _, ...v }) => v)
+            .map(({ matchup: _, ...v }) => {
+              const level = masteryOn(perspective, String(v.recordedAt));
+              return level === undefined ? v : { ...v, mastery: level };
+            })
             .sort((a, b) => comparePatch(b.patch, a.patch));
           return mine.length ? { verdict: { latest: mine[0], history: mine.slice(1) } } : {};
         })(),
@@ -769,7 +845,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
           sections: sectionsFor(m.lane)
             .filter((s) => s.group === g.id)
             .map((s) => {
-              const insights = m.insights.filter((i) => i.section === s.id).map(toView).sort(freshestFirst);
+              const insights = m.insights.filter((i) => i.section === s.id).map(toView).sort(newestPatchFirst);
               const ids = new Set(insights.map((i) => i.id));
               const view: SectionView = {
                 id: s.id,

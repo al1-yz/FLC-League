@@ -13,15 +13,24 @@ const COOL = "#B8B3CA";
 const count = (sections: SectionView[]) => sections.reduce((n, s) => n + s.insights.length, 0);
 const notesLabel = (n: number) => (n ? `${n} coach note${n > 1 ? "s" : ""}` : "awaiting coach notes");
 
-/** Four floating plates — power spikes, early, mid, late — joined by a flowing current of light. */
+/**
+ * Floating plates, one per game phase (power spikes, recall plan, early, mid, late — D22.4), joined
+ * by a flowing current of light.
+ */
 export function PhaseStack({ phases }: { phases: { id: string; label: string; sections: SectionView[] }[] }) {
   const cx = 300;
-  const ys = [70, 175, 280, 385];
+  const ys = phases.map((_, i) => 70 + i * 105);
+  const last = ys[ys.length - 1] ?? 70;
+  const height = last + 75;
   const plate = (cy: number) => `M ${cx} ${cy - 40} L ${cx + 140} ${cy} L ${cx} ${cy + 40} L ${cx - 140} ${cy} Z`;
-  // One current that weaves through every plate, top to bottom.
-  const current = `M ${cx} 20 C ${cx + 120} 60, ${cx - 120} 120, ${cx} ${ys[1]} S ${cx + 130} 240, ${cx} ${ys[2]} S ${cx - 130} 340, ${cx} ${ys[3]} S ${cx + 60} 440, ${cx} 450`;
+  // One current that weaves through every plate, top to bottom, swinging side to side between them.
+  const current = [
+    `M ${cx} 20 C ${cx + 120} 60, ${cx - 120} 120, ${cx} ${ys[1] ?? 175}`,
+    ...ys.slice(2).map((y, k) => `S ${cx + (k % 2 === 0 ? 130 : -130)} ${y - 42}, ${cx} ${y}`),
+    `S ${cx + 60} ${last + 55}, ${cx} ${last + 65}`,
+  ].join(" ");
   return (
-    <svg viewBox="0 0 600 460" className="w-full overflow-visible" role="img" aria-label="Game phases as a flowing stack">
+    <svg viewBox={`0 0 600 ${height}`} className="w-full overflow-visible" role="img" aria-label="Game phases as a flowing stack">
       <defs>
         <linearGradient id="current" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor={ACCENT} />

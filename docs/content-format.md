@@ -33,7 +33,8 @@ All content lives in a separate, private folder. The app finds it through `LOLME
     ├── verdicts.yaml
     ├── notes.yaml
     ├── review.yaml
-    └── conflicts.yaml
+    ├── conflicts.yaml
+    └── mastery.yaml
 ```
 
 ### Who writes what
@@ -42,7 +43,7 @@ All content lives in a separate, private folder. The app finds it through `LOLME
 |---|---|---|
 | `catalog/` | `npm run catalog:refresh` | Never edit by hand. |
 | `config/`, `sources/`, `champions/`, `matchups/`, `concepts/`, `archetype-matchups/` | Claude or the user, in an editor | The app never edits the text of these files. |
-| `me/` | The app | The user's Verdicts, Me notes, approvals and flagged Conflicts. Never write here by hand. |
+| `me/` | The app | The user's Verdicts, Me notes, approvals, flagged Conflicts and mastery per Focus Champion. Never write here by hand. |
 
 The one exception: when the user rejects an Unreviewed Insight in the app, the app deletes that
 single entry (and any Conflict naming it) from its file.
@@ -55,9 +56,16 @@ examples below. Do not put the whole `insights` list on one line.
 - **Paraphrase.** The `claim` is in your own words. Never paste a transcript or a guide's text.
 - **Credit.** Every Insight names a `source` (a file under `sources/`) and a `link` where the claim
   can be checked. If the Source's `medium` is `video`, a `locator` timestamp is required.
+- **Several Sources, one Insight.** When Sources make the same point, write one Insight in your own
+  words and credit them all: the first in `source`/`link`/`locator`, the others in
+  `alsoCredited: [{ source, link, locator }]`, with the same rules. If one Source goes deeper on the
+  same idea, add its detail to that Insight and credit it there. When Sources disagree, write one
+  Insight per position, each briefly saying what the other side holds, and link them as a Conflict.
 - **Quote sparingly.** `quote` is optional: one sentence, at most 200 characters.
-- **Patch.** Matchup, champion and Archetype Matchup Insights need a `patch` like `"16.22"`
-  (quoted, so YAML keeps it a string). General Concept Insights must not have one.
+- **Patch.** Optional on Matchup, champion and Archetype Matchup Insights. When given, it looks like
+  `"16.22"` (quoted, so YAML keeps it a string), and an Insight from an older Patch is marked
+  possibly outdated. Without one, the Insight is never marked outdated; `noted` still dates it.
+  General Concept Insights must not have one.
 - **Ids.** Lowercase letters, digits and dashes. Each Insight id is unique across the whole
   repository. A good pattern is `<lane>-<a>-<b>-0001` for Matchups and `<subject>-0001` elsewhere.
 - **`collectedBy`.** Use `claude` for what Claude collects; it shows as Unreviewed until the user
@@ -73,6 +81,13 @@ name: Coach Example
 kind: coaching            # official | third-party-statistic | coaching
 medium: video             # video | article | podcast | data | other
 homeLink: https://www.youtube.com/@coach-example
+```
+
+```yaml file=sources/coach-two.yaml
+name: Coach Two
+kind: coaching
+medium: article
+homeLink: https://coach-two.example.com
 ```
 
 ```yaml file=sources/stats-example.yaml
@@ -125,7 +140,7 @@ Sections, in display order:
 | Group | Section ids |
 |---|---|
 | Overview | `overview`, `difficulty`, `win-conditions`, `support-influence` (bot only) |
-| Game timeline | `power-spikes`, `early-game`, `mid-game`, `late-game` |
+| Game timeline | `power-spikes`, `recall-plan`, `early-game`, `mid-game`, `late-game` |
 | Trading | `trading-patterns`, `trading-stance`, `cooldown-windows` |
 | Windows | `all-in-windows`, `kill-windows`, `defensive-windows` |
 | Build | `runes`, `summoner-spells`, `itemization` |
@@ -141,6 +156,10 @@ insights:
   - id: mid-orianna-syndra-0001
     section: trading-patterns
     about: syndra                 # orianna, syndra or both
+    pattern:                      # optional, only in trading-patterns: the three steps of the trade
+      setup: Syndra waits for Orianna to walk up to place the ball.
+      trade: Q, then E through the sphere to stun her.
+      followUp: Back off before Orianna's Shockwave is ready again.
     claim: >-
       Syndra wins short trades while her E is up, because she can stun Orianna as she steps
       up to place the ball.
@@ -193,6 +212,18 @@ insights:
     patch: "16.22"
     noted: 2026-11-09
     collectedBy: claude
+  - id: mid-orianna-syndra-0006
+    section: recall-plan
+    about: orianna
+    recall: { level: 6, wave: after crashing wave 7 }   # optional, only in recall-plan: a level, a wave, or both
+    claim: Recall at 6 once wave 7 crashes, so Orianna comes back with her first item before Syndra's.
+    source: coach-example
+    link: https://www.youtube.com/watch?v=example1
+    locator: "09:30"
+    alsoCredited:                 # other Sources that make the same point
+      - { source: coach-two, link: "https://coach-two.example.com/orianna-recalls" }
+    noted: 2026-11-09             # no patch: optional
+    collectedBy: claude
 references:
   - id: mid-orianna-syndra-ref-01
     source: stats-example
@@ -237,7 +268,8 @@ insights:
     collectedBy: claude
 ```
 
-`secondaryArchetype` is optional and must differ from the primary. A champion without a profile
+`secondaryArchetype` is optional and must differ from the primary. A champion file may also hold
+`conflicts`, like a General Concept file. A champion without a profile
 file, or without Archetypes, is shown as "not classified".
 
 ## General Concept
@@ -256,6 +288,15 @@ insights:
     locator: "04:30"
     noted: 2026-11-09
     collectedBy: claude
+  - id: wave-management-0002
+    claim: In solo queue a freeze rarely holds, so pushing and roaming usually pays more than freezing.
+    source: coach-two
+    link: https://coach-two.example.com/freezing
+    noted: 2026-11-09
+    collectedBy: claude
+conflicts:                        # also allowed in champion files: two Insights of this file
+  - id: wave-management-c01
+    insights: [wave-management-0001, wave-management-0002]
 ```
 
 The concept page lists the Matchup Sections that apply it. That list comes from
@@ -309,14 +350,14 @@ rest of its file down, except for the file-level rules.
 | Rule | What it checks | Drops |
 |---|---|---|
 | R-SHAPE | The file or entry has the documented fields and types | file or entry |
-| R-SRC | `source` exists; `link` present; `locator` present for video Sources | entry |
-| R-PATCH | `patch` like `16.22` on Matchup, champion and Archetype Insights; absent on General Concept Insights | entry |
+| R-SRC | For every credit (`source` and each `alsoCredited`): the Source exists, a link is given, a `locator` for video Sources | entry |
+| R-PATCH | `patch`, when given, looks like `16.22`; absent on General Concept Insights | entry |
 | R-QUOTE | `quote` is one sentence of at most 200 characters | entry |
-| R-SECTION | The Section exists for the Lane; `spike` only in `power-spikes` | entry |
+| R-SECTION | The Section exists for the Lane; `spike` only in `power-spikes`, `recall` only in `recall-plan`, `pattern` only in `trading-patterns` | entry |
 | R-ABOUT | `about` is one of the two champions or `both`; a Reference's `forChampion` is one of the two | entry |
 | R-ID | Insight ids are unique across the repository | entry |
 | R-RANK | A Reference's `rankFilter` is Emerald or higher | entry |
-| R-CONFLICT | A Conflict links two different, valid Insights of the same Matchup Section | entry |
+| R-CONFLICT | A Conflict links two different, valid Insights of the same file (in a Matchup, of the same Section) | entry |
 | R-CONCEPT | `section-concepts.yaml` names an existing Section and existing concepts | entry |
 | R-ARCH | Archetypes exist in `config/archetypes.yaml`; secondary differs from primary | that Archetype, or the Archetype Matchup file |
 | R-LANE | `lane` is `mid` or `bot` and matches the folder | file |
@@ -328,7 +369,7 @@ rest of its file down, except for the file-level rules.
 
 1. The file name matches the sorted pair and the folder matches `lane`.
 2. Every Insight has a unique id, a Source that exists, a link, and a locator if the Source is video.
-3. Patches are quoted strings; General Concept Insights have none.
+3. Patches, if any, are quoted strings; General Concept Insights have none.
 4. Claims are paraphrased; quotes are one short sentence.
-5. Contradicting Insights are linked as a Conflict, not merged.
+5. Sources that agree share one Insight (`alsoCredited`); contradicting Insights are linked as a Conflict, not merged.
 6. Open `/validation` in the app: it must show no issues for your files.

@@ -4,6 +4,7 @@ import { loadKnowledgeBase } from "@/content";
 import { contentDir } from "@/content/config";
 import { deleteMeNoteAction, saveMeNoteAction } from "@/app/[lane]/matchup/[pair]/actions";
 import { EtherealScene } from "@/ui/EtherealScene";
+import { CoachNotes } from "@/ui/CoachNote";
 
 export const dynamic = "force-dynamic";
 
@@ -29,32 +30,7 @@ export default async function ConceptPage({ params }: { params: Promise<{ concep
 
         <section aria-labelledby="notes-title" className="mt-16">
           <h2 id="notes-title" className="sheet__title">Coach notes</h2>
-          {concept.insights.length ? (
-            <ul className="space-y-6">
-              {concept.insights.map((insight) => (
-                <li key={insight.id}>
-                  <article>
-                    {insight.unreviewed && (
-                      <p className="mb-1.5">
-                        <span className="chip !border-lavender-300/50 !text-lavender-200">Unreviewed</span>
-                      </p>
-                    )}
-                    <p className="leading-relaxed text-ink-muted">{insight.claim}</p>
-                    {insight.quote && <p className="mt-2 text-sm italic text-lavender-200">“{insight.quote}”</p>}
-                    <p className="mt-2 text-[0.82rem] uppercase tracking-[0.18em] text-ink-faint">
-                      <a href={insight.link} target="_blank" rel="noreferrer" className="text-blush-400 hover:text-blush-300">
-                        {insight.source.name}
-                        {insight.locator && ` @ ${insight.locator}`}
-                      </a>
-                      {" · "}noted {String(insight.noted)}
-                    </p>
-                  </article>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm italic text-ink-faint">Awaiting coach notes.</p>
-          )}
+          <CoachNotes insights={concept.insights} conflicts={concept.conflicts} empty="Awaiting coach notes." />
         </section>
 
         <section aria-labelledby="me-title" className="mt-16">

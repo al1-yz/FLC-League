@@ -124,7 +124,7 @@ describe("flagConflict", () => {
 describe("Ownership", () => {
   it("offers no operation that edits external Insight text (FR-027)", () => {
     expect(Object.keys(userData).filter((name) => typeof (userData as Record<string, unknown>)[name] === "function").sort()).toEqual(
-      ["approveInsight", "deleteMeNote", "flagConflict", "recordVerdict", "rejectInsight", "saveMeNote"].sort(),
+      ["approveInsight", "deleteMeNote", "flagConflict", "recordMastery", "recordVerdict", "rejectInsight", "saveMeNote"].sort(),
     );
   });
 

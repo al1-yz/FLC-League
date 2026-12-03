@@ -32,7 +32,7 @@ Two different champions facing each other in one Lane, at least one of them a Fo
 _Avoid_: counter, pairing
 
 **Section**:
-One of the fixed slots of the Matchup template (e.g. Trading patterns & stance, Wave management & lane priority); some exist only in one Lane.
+One of the fixed single-topic slots of the Matchup template (e.g. Power spikes, Recall plan, Trading patterns); some exist only in one Lane.
 _Avoid_: tab, chapter
 
 **Archetype Matchup**:
@@ -52,15 +52,19 @@ The origin of a piece of information (Riot, an analytics site, a coach, a guide,
 _Avoid_: reference, provider
 
 **Insight**:
-A single credited claim about a Matchup, Archetype Matchup, champion or General Concept, paraphrased from one Source. Valid for one Patch, except General Concept Insights, which are patch-independent.
+A single credited claim about a Matchup, Archetype Matchup, champion or General Concept, paraphrased in our own words. It credits one Source, or several when they make the same point. It may name the Patch it was captured on; General Concept Insights never do.
 _Avoid_: tip, note, fact
 
 **Unreviewed**:
 The state of an Insight that Claude collected and the user has not yet approved. Unreviewed Insights are shown, but marked.
 
 **Verdict**:
-The user's own judgement of a Matchup: difficulty (1–5), confidence, notes, and the Patch it was made on.
+The user's own judgement of a Matchup: difficulty (1–5), confidence, notes, and the Patch it was made on. Shown with the user's Mastery on that day.
 _Avoid_: rating, score
+
+**Mastery**:
+How well the user plays a Focus Champion, on a rough 1–10 scale, recorded with its date. The latest entry is current.
+_Avoid_: comfort, skill level
 
 **Me Note**:
 Free text written by the user (Source: Me) attached to a Matchup Section or a General Concept.
@@ -71,7 +75,7 @@ A statistic hand-recorded from a third-party Source (e.g. a LoLalytics win rate)
 _Avoid_: external stat, scraped data
 
 **Conflict**:
-Two Insights on the same topic whose claims contradict each other. Both are kept and shown; neither wins.
+Two Insights on the same topic whose claims contradict each other, in the same Matchup Section, General Concept or champion. Both are kept and shown; neither wins, and each says what the other holds.
 _Avoid_: disagreement, error
 
 **Content Repository**:
@@ -83,5 +87,5 @@ The local copy of Riot's static game data (champions, items, runes, Patches) the
 _Avoid_: static data, dictionary
 
 **Patch**:
-A League of Legends game version (e.g. 16.22). Champion and Matchup information is only valid for the Patch it was captured on.
+A League of Legends game version (e.g. 16.22, as Data Dragon numbers it). An Insight that names an older Patch is marked possibly outdated; an Insight without one never is.
 _Avoid_: version, season

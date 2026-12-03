@@ -6,6 +6,8 @@ import { LaneGlyph } from "@/ui/LaneGlyph";
 import { MatchupSearch } from "@/ui/MatchupSearch";
 import { MatchupViews } from "@/ui/MatchupViews";
 import { Tint } from "@/ui/Tint";
+import { MasteryPanel } from "@/ui/MasteryPanel";
+import { recordMasteryAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,9 @@ export default async function ChampionPage({ params }: { params: Promise<{ lane:
             <Reading label="Archetype" value={profile.primaryArchetype} icon="◇" />
             <Reading label="Species" value={profile.species} icon="◌" />
           </dl>
+          <div className="mt-3">
+            <MasteryPanel champion={champion} mastery={kb.mastery(champion)} action={recordMasteryAction} />
+          </div>
           <p className="mt-5 text-sm text-ink-muted">
             {matchups.length} matchup{matchups.length === 1 ? "" : "s"} studied
           </p>

@@ -30,13 +30,14 @@ describe("Content format guide", () => {
 
     expect(report.issues).toEqual([]);
     const matchup = kb.matchup("mid/orianna--syndra", "orianna");
-    expect(matchup.groups.flatMap((g) => g.sections).flatMap((s) => s.insights)).toHaveLength(5);
+    expect(matchup.groups.flatMap((g) => g.sections).flatMap((s) => s.insights)).toHaveLength(6);
     expect(matchup.references).toHaveLength(1);
     expect(matchup.groups.flatMap((g) => g.sections).flatMap((s) => s.conflicts)).toHaveLength(1);
     expect(kb.opponent("syndra").insights).toHaveLength(1);
-    expect(kb.concept("wave-management").insights).toHaveLength(1);
+    expect(kb.concept("wave-management").insights).toHaveLength(2);
+    expect(kb.concept("wave-management").conflicts).toHaveLength(1);
     expect(kb.archetypeMatchup("mid/assassin--control-mage").insights).toHaveLength(1);
-    expect(kb.unreviewed()).toHaveLength(8);
+    expect(kb.unreviewed()).toHaveLength(10);
   });
 
   it("its examples satisfy the strict authoring shapes behind the JSON Schema", () => {

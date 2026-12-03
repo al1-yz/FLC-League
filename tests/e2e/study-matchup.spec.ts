@@ -35,7 +35,7 @@ test("user studies a Matchup as an analysis sheet with credited coach notes", as
     "Statistics",
   ]);
   const sectionTitles = await page.getByRole("heading", { level: 3 }).allTextContents();
-  expect(sectionTitles).toHaveLength(16);
+  expect(sectionTitles).toHaveLength(17);
   expect(sectionTitles.some((t) => t.includes("Wave management"))).toBe(false);
 
   const note = page.getByRole("article").filter({ hasText: "Syndra wins short trades" });
@@ -61,10 +61,10 @@ test("content problems are listed on the validation report and flagged in the to
   await expect(page).toHaveURL(/\/validation$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Content report");
 
-  const issue = page.getByRole("listitem").filter({ hasText: "e2e-missing-patch" });
+  const issue = page.getByRole("listitem").filter({ hasText: "e2e-bad-patch" });
   await expect(issue).toContainText("matchups/mid/akali--syndra.yaml");
   await expect(issue).toContainText("R-PATCH");
-  await expect(issue).toContainText("Patch like 16.22");
+  await expect(issue).toContainText("looks like 16.22");
 });
 
 test("a Matchup between two Focus Champions shows sides, freshness, Conflicts and spikes", async ({ page }) => {

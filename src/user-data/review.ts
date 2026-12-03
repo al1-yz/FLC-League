@@ -89,21 +89,24 @@ function cutEntries(text: string, insightId: string): string | undefined {
   return parseDocument(result).errors.length ? undefined : result;
 }
 
-/** Flags two Insights as a Conflict; refused unless they share subject and Section (FR-025, I17). */
+/**
+ * Flags two Insights as a Conflict; refused unless they share a subject (a Matchup and its Section,
+ * a General Concept or a champion) (FR-025, I17, D24.3).
+ */
 export function flagConflict(dir: string, x: string, y: string): Result {
   if (x === y) return { ok: false, reason: "A Conflict needs two different Insights." };
   const { kb } = loadKnowledgeBase(dir);
   const [a, b] = [kb.locate(x), kb.locate(y)];
   if (!a || !b) return { ok: false, reason: GONE };
-  if (a.subject.kind !== "matchup" || a.subject.key !== b.subject.key)
+  if (a.subject.kind === "archetype-matchup" || a.subject.kind !== b.subject.kind || a.subject.key !== b.subject.key)
     return {
       ok: false,
-      reason: `A Conflict links two Insights of the same Matchup, and these are about ${a.subject.label} and ${b.subject.label}.`,
+      reason: `A Conflict links two Insights of the same Matchup, General Concept or champion, and these are about ${a.subject.label} and ${b.subject.label}.`,
     };
-  if (a.section!.id !== b.section!.id)
+  if (a.section && b.section && a.section.id !== b.section.id)
     return {
       ok: false,
-      reason: `A Conflict links two Insights of the same Section, and these are in ${a.section!.title} and ${b.section!.title}.`,
+      reason: `A Conflict links two Insights of the same Section, and these are in ${a.section.title} and ${b.section.title}.`,
     };
   if (a.conflictsWith.includes(y)) return { ok: false, reason: "Those two Insights are already flagged as a Conflict." };
   writeList(dir, "conflicts.yaml", [...readList<ConflictRecord>(dir, "conflicts.yaml"), { id: randomUUID(), insights: [x, y] }]);

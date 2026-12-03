@@ -53,6 +53,7 @@ export function VerdictPanel({
       {latest && (
         <p className="mt-5 text-sm text-ink-muted">
           <span className="text-blush-300">{latest.difficulty} / 5</span> · {latest.confidence} confidence · Patch {latest.patch} · {latest.recordedAt}
+          {latest.mastery !== undefined && ` · mastery ${latest.mastery} / 10`}
           {latest.notes && <span className="text-ink"> — {latest.notes}</span>}
         </p>
       )}
@@ -61,6 +62,7 @@ export function VerdictPanel({
           {verdict.history.map((v) => (
             <li key={v.patch}>
               Patch {v.patch}: {v.difficulty} / 5 · {v.confidence} · {v.recordedAt}
+              {v.mastery !== undefined && ` · mastery ${v.mastery} / 10`}
             </li>
           ))}
         </ul>

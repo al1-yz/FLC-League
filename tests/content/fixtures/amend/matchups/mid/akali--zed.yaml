@@ -1,0 +1,42 @@
+lane: mid
+champions: [akali, zed]
+insights:
+  # Ticket 18: several Sources on one Insight
+  - id: multi
+    section: overview
+    about: both
+    claim: Both Sources say the same thing.
+    source: coach-a
+    link: "https://example.com/a1"
+    alsoCredited:
+      - { source: coach-b, link: "https://example.com/b1" }
+      - { source: vid, link: "https://example.com/v1", locator: "3:10" }
+    patch: "16.22"
+    noted: 2026-12-02
+    collectedBy: claude
+  - { id: extra-unknown-source, section: overview, about: both, claim: X., source: coach-a, link: "https://example.com/a2", alsoCredited: [{ source: nobody, link: "https://example.com/n" }], patch: "16.22", noted: 2026-12-02, collectedBy: user }
+  - { id: extra-video-no-timestamp, section: overview, about: both, claim: X., source: coach-a, link: "https://example.com/a3", alsoCredited: [{ source: vid, link: "https://example.com/v2" }], patch: "16.22", noted: 2026-12-02, collectedBy: user }
+  - { id: extra-no-link, section: overview, about: both, claim: X., source: coach-a, link: "https://example.com/a4", alsoCredited: [{ source: coach-b }], patch: "16.22", noted: 2026-12-02, collectedBy: user }
+  # Ticket 20: optional Patch
+  - { id: no-patch, section: early-game, about: akali, claim: Has no Patch., source: coach-a, link: "https://example.com/a5", noted: 2026-12-01, collectedBy: user }
+  - { id: old-patch, section: early-game, about: akali, claim: From an old Patch., source: coach-a, link: "https://example.com/a6", patch: "16.20", noted: 2026-10-01, collectedBy: user }
+  - { id: current-patch, section: early-game, about: akali, claim: From the current Patch., source: coach-a, link: "https://example.com/a7", patch: "16.22", noted: 2026-11-20, collectedBy: user }
+  - { id: bad-patch, section: early-game, about: akali, claim: Malformed Patch., source: coach-a, link: "https://example.com/a8", patch: "latest", noted: 2026-12-01, collectedBy: user }
+  # Ticket 21: Recall plan Section and tags
+  - { id: recall-ok, section: recall-plan, about: akali, recall: { level: 6, wave: after crashing wave 3 }, claim: Recall at 6 after the crash., source: coach-a, link: "https://example.com/a9", noted: 2026-12-01, collectedBy: user }
+  - { id: recall-wave-only, section: recall-plan, about: zed, recall: { wave: wave 7 }, claim: Zed recalls on wave 7., source: coach-a, link: "https://example.com/a10", noted: 2026-12-01, collectedBy: user }
+  - { id: recall-plain, section: recall-plan, about: both, claim: No tag is fine., source: coach-a, link: "https://example.com/a11", noted: 2026-12-01, collectedBy: user }
+  - { id: recall-empty, section: recall-plan, about: akali, recall: {}, claim: Empty tag., source: coach-a, link: "https://example.com/a12", noted: 2026-12-01, collectedBy: user }
+  - { id: recall-level-19, section: recall-plan, about: akali, recall: { level: 19 }, claim: Bad level., source: coach-a, link: "https://example.com/a13", noted: 2026-12-01, collectedBy: user }
+  - { id: recall-wrong-section, section: early-game, about: akali, recall: { level: 3 }, claim: Wrong Section., source: coach-a, link: "https://example.com/a14", noted: 2026-12-01, collectedBy: user }
+  - id: pattern-ok
+    section: trading-patterns
+    about: akali
+    pattern: { setup: Walk up behind the wave., trade: Q then auto., followUp: Shroud out when Zed answers. }
+    claim: Works because Zed's W is down.
+    source: coach-a
+    link: "https://example.com/a15"
+    noted: 2026-12-01
+    collectedBy: user
+  - { id: pattern-partial, section: trading-patterns, about: akali, pattern: { setup: A., trade: B. }, claim: Missing followUp., source: coach-a, link: "https://example.com/a16", noted: 2026-12-01, collectedBy: user }
+  - { id: pattern-wrong-section, section: overview, about: akali, pattern: { setup: A., trade: B., followUp: C. }, claim: Wrong Section., source: coach-a, link: "https://example.com/a17", noted: 2026-12-01, collectedBy: user }

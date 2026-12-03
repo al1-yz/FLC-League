@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { loadKnowledgeBase, type ArchetypeMatchupView } from "@/content";
 import { contentDir } from "@/content/config";
 import { EtherealScene } from "@/ui/EtherealScene";
+import { CoachNotes } from "@/ui/CoachNote";
 
 export const dynamic = "force-dynamic";
 
@@ -32,32 +33,7 @@ export default async function ArchetypeMatchupPage({ params }: { params: Promise
         <div className="mt-14 grid gap-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <section aria-labelledby="principles-title">
             <h2 id="principles-title" className="sheet__title">Principles</h2>
-            {view.insights.length ? (
-              <ul className="space-y-6">
-                {view.insights.map((insight) => (
-                  <li key={insight.id}>
-                    <article className={insight.outdated ? "opacity-70" : ""}>
-                      {(insight.unreviewed || insight.outdated) && (
-                        <p className="mb-1.5 flex flex-wrap gap-2">
-                          {insight.unreviewed && <span className="chip !border-lavender-300/50 !text-lavender-200">Unreviewed</span>}
-                          {insight.outdated && <span className="chip !text-ink-faint">Possibly outdated · {insight.patch}</span>}
-                        </p>
-                      )}
-                      <p className="leading-relaxed text-ink-muted">{insight.claim}</p>
-                      <p className="mt-2 text-[0.82rem] uppercase tracking-[0.18em] text-ink-faint">
-                        <a href={insight.link} target="_blank" rel="noreferrer" className="text-blush-400 hover:text-blush-300">
-                          {insight.source.name}
-                          {insight.locator && ` @ ${insight.locator}`}
-                        </a>
-                        {" · "}Patch {insight.patch} · noted {insight.noted}
-                      </p>
-                    </article>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm italic text-ink-faint">Awaiting coach notes.</p>
-            )}
+            <CoachNotes insights={view.insights} empty="Awaiting coach notes." />
           </section>
 
           <div className="space-y-12">

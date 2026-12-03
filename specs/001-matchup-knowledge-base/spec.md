@@ -31,7 +31,7 @@ Before or during champion select, the user opens the Matchup they are about to p
 
 **Acceptance Scenarios**:
 
-1. **Given** Orianna vs Syndra (Mid) has Insights, **When** the user opens it from Orianna, **Then** the page shows the 17 Mid Sections in their groups and fixed order (all template Sections except "Support influence"), from Orianna's perspective.
+1. **Given** Orianna vs Syndra (Mid) has Insights, **When** the user opens it from Orianna, **Then** the page shows the 18 Mid Sections in their groups and fixed order (all template Sections except "Support influence"), from Orianna's perspective.
 2. **Given** an Insight from a video Source, **When** it is displayed, **Then** it shows the Source name, a link that opens the video at the stored timestamp, its Patch, and the date it was noted.
 3. **Given** a section with no Insights, **When** the page is shown, **Then** that section is still displayed with a visible "no Source covers this yet" gap marker.
 4. **Given** two Insights marked as a Conflict, **When** their section is shown, **Then** both appear next to each other, labeled as conflicting, each with its own credit, and neither is visually ranked above the other.
@@ -213,22 +213,22 @@ In a Matchup's Statistics section, the user sees hand-recorded Third-party Refer
 - **FR-007**: The content format documentation MUST be detailed enough for Claude to produce valid content without reading the app's code, including one complete example per content type.
 - **FR-008**: When loading content, the system MUST validate it against invariants I1–I8, I15–I17 and I19 (see the load rules in `contracts/content-format.md`) and MUST NOT display entries that break them. I9–I13 are display and review rules covered by other requirements; I11, I14 and I18 belong to feature 002.
 - **FR-009**: The system MUST produce a validation report listing each rejected entry, its location in the content, and the broken rule in plain language.
-- **FR-010**: Every Source MUST have a name and a kind (Official, Third-party statistic, Coaching, Me). Every external Insight MUST have a link, and video Sources MUST have a timestamp (I1, I3).
+- **FR-010**: Every Source MUST have a name and a kind (Official, Third-party statistic, Coaching, Me). Every external Insight MUST have a link, and video Sources MUST have a timestamp (I1, I3). *Amended 2026-12-02 (D24.1):* an Insight MAY credit several Sources when they make the same point; every credit follows these rules, and the app shows each credit with its own link.
 - **FR-011**: An Insight MUST store a paraphrase. A verbatim quote is optional and limited to one sentence of at most 200 characters (I3).
-- **FR-012**: Matchup and champion Insights MUST have a Patch. General Concept Insights MUST NOT have one. Every Insight MUST have a noted date (I1, I2).
+- **FR-012**: *Amended 2026-12-02 (D23.6):* Matchup, champion and Archetype Matchup Insights MAY have a Patch; when present it MUST look like `16.22`. General Concept Insights MUST NOT have one. Every Insight MUST have a noted date (I1, I2).
 - **FR-013**: Every Matchup Insight MUST name its section and the side it is about: champion A, champion B, or both (I15).
 
 **Matchups**
 
 - **FR-014**: A Matchup MUST be identified by its two champions and Lane, regardless of order, and at least one champion MUST be a Focus Champion of that Lane (I4, I5).
-- **FR-015**: Every Matchup page MUST show the fixed template of single-topic Sections (no compound Sections, D13.1), in groups and in this order: **Overview** (Overview; Difficulty; Win conditions; Support influence, Bot only), **Game timeline** (Power spikes; Early game; Mid game; Late game), **Trading** (Trading patterns; Trading stance; Cooldown windows), **Windows** (All-in windows; Kill windows; Defensive windows), **Build** (Runes; Summoner spells; Itemization), **Statistics**. Mid has 17 Sections, Bot 18. General Concepts (tethering, wave management, lane priority, roaming, map pressure…) are NOT Matchup Sections; they live only on General Concept pages (D15.1).
+- **FR-015**: Every Matchup page MUST show the fixed template of single-topic Sections (no compound Sections, D13.1), in groups and in this order: **Overview** (Overview; Difficulty; Win conditions; Support influence, Bot only), **Game timeline** (Power spikes; Recall plan; Early game; Mid game; Late game), **Trading** (Trading patterns; Trading stance; Cooldown windows), **Windows** (All-in windows; Kill windows; Defensive windows), **Build** (Runes; Summoner spells; Itemization), **Statistics**. Mid has 18 Sections, Bot 19 (Recall plan added 2026-12-02, D22.2). Recall plan Insights MAY carry a recall level and/or wave; Trading patterns Insights MAY carry a setup → trade → follow-up pattern (D22.6). General Concepts (tethering, wave management, lane priority, roaming, map pressure…) are NOT Matchup Sections; they live only on General Concept pages (D15.1).
 - **FR-015a**: The Matchup page MUST use the Focus Champion's splash art (skin chosen per champion in the Content Repository's configuration, from the Catalog) as its background when available, and present the Matchup as an architectural analysis sheet: a title block of key specs, a game-phase diagram, detail callouts (Trading, Windows, Build), a lane section by level, and the coach notes as numbered annotations (D13.2, D16.4).
 - **FR-016**: The Power spikes section MUST organize Insights by level (1–18) and by item, not as one undivided list.
 - **FR-017**: A Matchup page MUST be shown from the perspective of the Focus Champion it was opened from. When both champions are Focus Champions, the user MUST be able to switch perspective.
 - **FR-018**: Each section with no Insights MUST show a gap marker.
 - **FR-019**: Each Matchup section MUST link to the General Concepts it applies, per a fixed section-to-concept mapping that is part of the content.
-- **FR-020**: Insights whose Patch is older than the current Patch MUST be marked "possibly outdated" with their Patch shown. The current-Patch Insights MUST be shown first within each section.
-- **FR-021**: Conflicting Insights MUST be displayed side by side, labeled as a Conflict, with neither visually ranked above the other (I12).
+- **FR-020**: Insights whose Patch is older than the current Patch MUST be marked "possibly outdated" with their Patch shown. The current-Patch Insights MUST be shown first within each section. Insights without a Patch are never marked outdated and come after those with one (D23.6).
+- **FR-021**: Conflicting Insights MUST be displayed side by side, labeled as a Conflict, with neither visually ranked above the other (I12). Conflicts MAY also be written in General Concept and champion files, between two Insights of the same file (D24.3).
 
 **User's own data (editable in-app)**
 
@@ -236,7 +236,7 @@ In a Matchup's Statistics section, the user sees hand-recorded Third-party Refer
 - **FR-022a**: A Matchup page MUST show the latest Verdict prominently and list earlier Verdicts (Patch, difficulty, confidence, date). The latest Verdict is the one used for difficulty in tables and the radial graph.
 - **FR-023**: Users MUST be able to add, edit and delete Me notes in any Matchup section and on any General Concept. Me notes MUST be credited to "Me" and displayed distinctly from external Insights.
 - **FR-024**: Users MUST be able to approve or reject Unreviewed Insights. Approval removes the Unreviewed badge; rejection permanently deletes the Insight and any Conflict it belongs to (I13).
-- **FR-025**: Users MUST be able to flag two Insights as a Conflict only if they share subject and section; otherwise the system MUST refuse with an explanation (I17).
+- **FR-025**: Users MUST be able to flag two Insights as a Conflict only if they share subject and section (for General Concepts and champions, the subject alone); otherwise the system MUST refuse with an explanation (I17, D24.3).
 - **FR-026**: All in-app edits MUST persist across app restarts and MUST be stored in the same plain-text content format (FR-006), so that Claude and version control can read them.
 - **FR-026b**: The system MUST store the user's own data (Verdicts, Me notes, review decisions, Conflict flags) separately from Claude-collected content, so that writing one never overwrites the other. The only app write into collected content is deleting a rejected Insight (FR-024), which MUST touch only that Insight's entry.
 - **FR-026c**: When content changes on disk while the app is open, the system MUST reload it and re-validate it automatically, without losing unsaved in-app input.
@@ -265,6 +265,7 @@ In a Matchup's Statistics section, the user sees hand-recorded Third-party Refer
 
 - **FR-040**: The app MUST run locally without any network access, without accounts, and without any in-app AI chat.
 - **FR-041**: The app MUST support only the Mid and Bot Lanes; content for any other lane MUST be rejected by validation.
+- **FR-042** *(added 2026-12-02, D22.10)*: Users MUST be able to record their mastery (1–10) of each Focus Champion from its page, stored in their own data with the date. The latest entry is current; earlier ones stay as history. Each Verdict MUST show the mastery held on its date. The scale's anchors are explained in our own words, credited to Dopa.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -289,7 +290,7 @@ In a Matchup's Statistics section, the user sees hand-recorded Third-party Refer
 
 ### Measurable Outcomes
 
-- **SC-001**: The Orianna vs Syndra Matchup is fully filled: all 17 Mid Sections contain at least one credited Insight or Me note, and at least one Conflict is shown side by side.
+- **SC-001**: The Orianna vs Syndra Matchup is fully filled: all 18 Mid Sections contain at least one credited Insight or Me note, and at least one Conflict is shown side by side.
 - **SC-002**: At least 3 General Concept pages (including Wave Management and Lane Priority) have credited Insights and working "Applied in" links from Orianna vs Syndra.
 - **SC-003**: From app launch, the user reaches any existing Matchup in at most 3 clicks.
 - **SC-004**: Recording or updating a Verdict after a game takes under 30 seconds.

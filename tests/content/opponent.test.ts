@@ -8,12 +8,15 @@ describe("Opponent page", () => {
     const zed = kb.opponent("zed");
 
     expect(zed).toMatchObject({ name: "Zed", primaryArchetype: "Assassin" });
-    expect(zed.insights).toEqual([expect.objectContaining({ id: "zed-curve", source: { id: "coach-a", name: "Coach A" }, patch: "16.22" })]);
+    expect(zed.insights).toEqual([
+      expect.objectContaining({ id: "zed-curve", source: { id: "coach-a", name: "Coach A" }, patch: "16.22" }),
+      expect.objectContaining({ id: "zed-no-patch", outdated: false }),
+    ]);
     expect(zed.matchups.map((m) => m.key)).toEqual(["mid/akali--zed"]);
   });
 
-  it("rejects champion Insights without a Patch", () => {
-    expect(report.issues).toContainEqual(expect.objectContaining({ file: "champions/zed.yaml", entryId: "zed-no-patch", rule: "R-PATCH" }));
+  it("accepts champion Insights without a Patch (D23.6)", () => {
+    expect(report.issues.filter((i) => i.file === "champions/zed.yaml")).toEqual([]);
   });
 
   it("says when a champion has no Archetype yet", () => {

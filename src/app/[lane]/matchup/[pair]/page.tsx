@@ -8,17 +8,9 @@ import { VerdictPanel } from "@/ui/VerdictPanel";
 import { deleteMeNoteAction, recordVerdictAction, saveMeNoteAction } from "./actions";
 import { Reveal } from "@/ui/Reveal";
 import { Tint } from "@/ui/Tint";
+import { CreditLine } from "@/ui/CoachNote";
 
 export const dynamic = "force-dynamic";
-
-/** Opens video Sources at the stored timestamp (e.g. "07:42" → t=462). */
-function linkWithTimestamp(link: string, locator?: string): string {
-  if (!locator || !/^\d+(:\d{2}){1,2}$/.test(locator)) return link;
-  const seconds = locator.split(":").reduce((total, part) => total * 60 + Number(part), 0);
-  const url = new URL(link);
-  url.searchParams.set("t", String(seconds));
-  return url.toString();
-}
 
 /**
  * Matchup page as an architectural analysis sheet (D16.4): splash art above, then labelled
@@ -101,6 +93,7 @@ export default async function MatchupPage({
               <PhaseStack
                 phases={[
                   { id: "power-spikes", label: "Power spikes", sections: pick("power-spikes") },
+                  { id: "recall-plan", label: "Recall plan", sections: pick("recall-plan") },
                   { id: "early-game", label: "Early game", sections: pick("early-game") },
                   { id: "mid-game", label: "Mid game", sections: pick("mid-game") },
                   { id: "late-game", label: "Late game", sections: pick("late-game") },
@@ -319,15 +312,25 @@ function Note({ insight, opponent, indent = true }: { insight: InsightView; oppo
           {insight.unreviewed && <span className="chip !border-lavender-300/50 !text-lavender-200">Unreviewed</span>}
           {insight.outdated && <span className="chip !text-ink-faint">Possibly outdated · {insight.patch}</span>}
         </p>
+        {insight.recall && (
+          <p className="mb-1.5 text-[0.82rem] uppercase tracking-[0.2em] text-lavender-300" aria-label="When to recall">
+            ↺ Recall{insight.recall.level !== undefined && ` at level ${insight.recall.level}`}
+            {insight.recall.wave && `${insight.recall.level !== undefined ? " · " : " "}${insight.recall.wave}`}
+          </p>
+        )}
+        {insight.pattern && (
+          <ol className="mb-2 grid gap-2 sm:grid-cols-3" aria-label="Trade pattern">
+            {([["Setup", insight.pattern.setup], ["Trade", insight.pattern.trade], ["Follow-up", insight.pattern.followUp]] as const).map(([label, text], step) => (
+              <li key={label} className="border-l border-blush-400/40 pl-3">
+                <span className="block text-[0.78rem] uppercase tracking-[0.2em] text-blush-300">{step + 1} · {label}</span>
+                <span className="text-ink">{text}</span>
+              </li>
+            ))}
+          </ol>
+        )}
         <p className="leading-relaxed text-ink-muted">{insight.claim}</p>
         {insight.quote && <p className="mt-2 text-sm italic text-lavender-200">“{insight.quote}”</p>}
-        <p className="mt-2 text-[0.82rem] uppercase tracking-[0.18em] text-ink-faint">
-          <a href={linkWithTimestamp(insight.link, insight.locator)} target="_blank" rel="noreferrer" className="text-blush-400 hover:text-blush-300">
-            {insight.source.name}
-            {insight.locator && ` @ ${insight.locator}`}
-          </a>
-          {" · "}Patch {insight.patch} · noted {insight.noted}
-        </p>
+        <CreditLine insight={insight} />
       </article>
     </li>
   );

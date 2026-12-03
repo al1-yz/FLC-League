@@ -95,7 +95,7 @@ conflicts:
 | Rule | Check | Ref |
 |---|---|---|
 | R-SRC | `source` exists; external Insights have `link`; `video` Sources require `locator` | I1, I3 |
-| R-PATCH | `patch` required for matchup, champion and archetype Insights; forbidden for concepts; format `\d+\.\d+` | I2 |
+| R-PATCH | `patch` optional for matchup, champion and archetype Insights (D23.6), format `\d+\.\d+` when present; forbidden for concepts | I2 |
 | R-QUOTE | `quote` ≤ 200 chars, one sentence | I3 |
 | R-FOCUS | at least one champion is a Focus Champion of `lane` | I4 |
 | R-PAIR | champions differ; file name matches sorted pair; no duplicate Matchup | I5 |

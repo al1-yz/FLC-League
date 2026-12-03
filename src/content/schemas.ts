@@ -58,6 +58,7 @@ export const championFile = z.object({
   secondaryArchetype: z.string().optional(),
   species: z.string().optional(),
   insights: z.array(z.record(z.string(), z.unknown())).default([]),
+  conflicts: z.array(z.record(z.string(), z.unknown())).default([]),
 });
 
 /** Loose shapes used while validating (D20.1): rules are checked explicitly and reported, not thrown. */
@@ -68,6 +69,17 @@ export const looseMatchupFile = z.object({
   references: z.array(z.record(z.string(), z.unknown())).default([]),
   conflicts: z.array(z.record(z.string(), z.unknown())).default([]),
 });
+
+/** An extra credit on an Insight (D24.1); checked with the same Source rules as the first credit. */
+export const looseCredit = z.object({ source: z.string(), link: z.string().optional(), locator: z.string().optional() });
+
+/** When to recall, on Recall plan Insights (D22.2): a level, a wave, or both. */
+export const recallTag = z
+  .object({ level: z.number().int().min(1).max(18).optional(), wave: z.string().optional() })
+  .refine((r) => r.level !== undefined || r.wave !== undefined, { message: "a recall tag needs a level or a wave" });
+
+/** The shape of a trade, on Trading patterns Insights (D22.6); the claim says why it works. */
+export const patternTag = z.object({ setup: z.string(), trade: z.string(), followUp: z.string() });
 
 export const looseInsight = z.object({
   id: z.string(),
@@ -82,6 +94,9 @@ export const looseInsight = z.object({
   noted: z.string(),
   collectedBy: z.enum(["claude", "user"]),
   spike: z.union([z.object({ level: z.number().int().min(1).max(18) }), z.object({ item: z.string() })]).optional(),
+  alsoCredited: z.array(looseCredit).optional(),
+  recall: recallTag.optional(),
+  pattern: patternTag.optional(),
 });
 
 export const RANK_FILTERS = ["emerald_plus", "diamond_plus", "master_plus"] as const;
@@ -111,6 +126,7 @@ export const conceptFile = z.object({
   name: z.string(),
   summary: z.string().optional(),
   insights: z.array(z.record(z.string(), z.unknown())).default([]),
+  conflicts: z.array(z.record(z.string(), z.unknown())).default([]),
 });
 
 /** Section id → General Concept ids (FR-019). */

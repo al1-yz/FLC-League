@@ -1,0 +1,9 @@
+name: Recall timing
+insights:
+  - { id: rt-stay, claim: Stay one more wave for a bigger buy., source: coach-a, link: "https://example.com/r1", alsoCredited: [{ source: coach-b, link: "https://example.com/r1b" }], noted: 2026-12-01, collectedBy: claude }
+  - { id: rt-go, claim: Recall now; the extra wave is not worth the risk., source: coach-b, link: "https://example.com/r2", noted: 2026-12-01, collectedBy: claude }
+  - { id: rt-plain, claim: Recall on a crashed wave., source: coach-a, link: "https://example.com/r3", noted: 2026-11-30, collectedBy: user }
+conflicts:
+  - { id: c-recall, insights: [rt-stay, rt-go] }
+  - { id: c-missing, insights: [rt-stay, not-here] }
+  - { id: c-elsewhere, insights: [rt-plain, ak-a] }

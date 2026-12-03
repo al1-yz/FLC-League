@@ -26,6 +26,7 @@ export const SECTIONS = [
   { id: "win-conditions", title: "Win conditions", group: "overview" },
   { id: "support-influence", title: "Support influence", group: "overview", lane: "bot" },
   { id: "power-spikes", title: "Power spikes", group: "timeline" },
+  { id: "recall-plan", title: "Recall plan", group: "timeline" },
   { id: "early-game", title: "Early game", group: "timeline" },
   { id: "mid-game", title: "Mid game", group: "timeline" },
   { id: "late-game", title: "Late game", group: "timeline" },
