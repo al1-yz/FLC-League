@@ -32,6 +32,7 @@ export const matchupFile = z.object({
 
 export const catalogFile = z.object({
   currentPatch: z.string(),
+  dataDragonVersion: z.string().optional(),
   refreshedAt: z.string(),
   champions: z.array(
     z.object({
@@ -105,3 +106,12 @@ export const looseArchetypeMatchupFile = z.object({
   archetypes: z.tuple([z.string(), z.string()]),
   insights: z.array(z.record(z.string(), z.unknown())).default([]),
 });
+
+export const conceptFile = z.object({
+  name: z.string(),
+  summary: z.string().optional(),
+  insights: z.array(z.record(z.string(), z.unknown())).default([]),
+});
+
+/** Section id → General Concept ids (FR-019). */
+export const sectionConceptsFile = z.record(z.string(), z.array(z.string()));

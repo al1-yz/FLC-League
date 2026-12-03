@@ -1,0 +1,4 @@
+lane: mid
+champions: [akali, zed]
+insights:
+  - { id: az-trade-1, section: trading-patterns, about: zed, claim: Zed trades with W-E-Q., source: coach-curtis, link: "https://www.youtube.com/watch?v=x", locator: "01:00", patch: "16.22", noted: 2026-11-09, collectedBy: claude }

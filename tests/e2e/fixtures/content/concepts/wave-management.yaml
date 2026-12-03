@@ -1,0 +1,4 @@
+name: Wave Management
+summary: Controlling where the minion wave meets.
+insights:
+  - { id: e2e-wm-1, claim: Freeze near your tower when you are the weaker side., source: coach-a, link: "https://example.com/wm", noted: 2026-11-10, collectedBy: user }

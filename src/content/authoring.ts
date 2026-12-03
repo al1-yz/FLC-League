@@ -1,0 +1,125 @@
+/**
+ * Strict shapes of every file a writer (Claude or the user) puts in the Content Repository.
+ * They are the source of the generated JSON Schema (`npm run schema:generate`) and describe what
+ * the loader accepts. Cross-file rules (a Source exists, ids are unique, a champion is in the
+ * Catalog…) can't be expressed here; they are listed in docs/content-format.md.
+ *
+ * Kept free of other project imports besides `./domain.ts`, so Node can run it directly.
+ */
+import { z } from "zod";
+import { SECTIONS } from "./domain.ts";
+
+const id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/).describe("Lowercase letters, digits and dashes. Insight ids are unique across the whole repository.");
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("ISO date, e.g. 2026-11-09.");
+const patch = z.string().regex(/^\d+\.\d+$/).describe('Game Patch, quoted so YAML keeps it a string, e.g. "16.22".');
+const lane = z.enum(["mid", "bot"]);
+const collectedBy = z.enum(["claude", "user"]).describe("Who wrote this entry. Entries by claude show as Unreviewed until the user approves them.");
+
+const insightCommon = {
+  id,
+  claim: z.string().min(1).describe("The Insight, paraphrased in your own words. Never a transcript."),
+  quote: z.string().max(200).optional().describe("Optional verbatim quote: one sentence, at most 200 characters."),
+  source: id.describe("File name (without .yaml) of a Source under sources/."),
+  link: z.url().describe("Where the claim can be checked."),
+  locator: z.string().optional().describe('Timestamp such as "07:42". Required when the Source medium is video.'),
+  noted: date.describe("The day the Insight was collected."),
+  collectedBy,
+};
+
+export const matchupInsight = z.strictObject({
+  ...insightCommon,
+  section: z.enum(SECTIONS.map((s) => s.id) as [string, ...string[]]).describe("Matchup Section. support-influence exists only in bot."),
+  about: z.string().describe('One of the two champion ids of this Matchup, or "both".'),
+  spike: z
+    .union([z.strictObject({ level: z.number().int().min(1).max(18) }), z.strictObject({ item: z.string().describe("Item id from the Catalog.") })])
+    .optional()
+    .describe("Only in the power-spikes Section: the level or item of the spike."),
+  patch,
+});
+
+export const championInsight = z.strictObject({ ...insightCommon, patch });
+
+/** General Concepts are patch-independent: no patch field at all. */
+export const conceptInsight = z.strictObject(insightCommon);
+
+export const reference = z.strictObject({
+  id,
+  source: id.describe("A Source of kind third-party-statistic."),
+  link: z.url(),
+  forChampion: z.string().describe("The champion the figures are for: one of the two champion ids of this Matchup."),
+  rankFilter: z.enum(["emerald_plus", "diamond_plus", "master_plus"]).describe("Statistics below Emerald are rejected."),
+  patches: z.union([patch, z.strictObject({ from: patch, to: patch })]).describe("One Patch, or a range."),
+  games: z.number().int().nonnegative().describe("Sample size. Below 100 the app shows insufficient data instead of the figures."),
+  winRate: z.number().min(0).max(100).optional().describe("Percent, e.g. 50.8."),
+  extra: z.record(z.string(), z.union([z.string(), z.number()])).optional().describe("Other figures from the same page, label to value."),
+  recorded: date.describe("The day the figures were read from the site."),
+});
+
+export const conflict = z.strictObject({
+  id,
+  insights: z.tuple([id, id]).describe("Two different Insight ids of this Matchup, in the same Section."),
+});
+
+export const files = {
+  matchup: z
+    .strictObject({
+      lane,
+      champions: z.tuple([z.string(), z.string()]).describe("The two champion ids, alphabetical, matching the file name <a>--<b>.yaml."),
+      insights: z.array(matchupInsight).default([]),
+      references: z.array(reference).default([]),
+      conflicts: z.array(conflict).default([]),
+    })
+    .describe("matchups/<lane>/<a>--<b>.yaml"),
+  champion: z
+    .strictObject({
+      primaryArchetype: id.optional().describe("An Archetype id from config/archetypes.yaml."),
+      secondaryArchetype: id.optional().describe("Must differ from the primary."),
+      species: z.string().optional().describe("Lore species, from a Source."),
+      insights: z.array(championInsight).default([]),
+    })
+    .describe("champions/<championId>.yaml"),
+  concept: z
+    .strictObject({
+      name: z.string(),
+      summary: z.string().optional(),
+      insights: z.array(conceptInsight).default([]),
+    })
+    .describe("concepts/<conceptId>.yaml"),
+  "archetype-matchup": z
+    .strictObject({
+      lane,
+      archetypes: z.tuple([id, id]).describe("Two different Archetype ids, alphabetical, matching the file name."),
+      insights: z.array(championInsight).default([]),
+    })
+    .describe("archetype-matchups/<lane>/<archA>--<archB>.yaml"),
+  source: z
+    .strictObject({
+      name: z.string(),
+      kind: z.enum(["official", "third-party-statistic", "coaching"]),
+      medium: z.enum(["video", "article", "podcast", "data", "other"]),
+      homeLink: z.url(),
+    })
+    .describe("sources/<sourceId>.yaml"),
+  "focus-champions": z.strictObject({ mid: z.array(z.string()).default([]), bot: z.array(z.string()).default([]) }).describe("config/focus-champions.yaml"),
+  archetypes: z.array(z.strictObject({ id, name: z.string() })).describe("config/archetypes.yaml"),
+  skins: z.record(z.string(), z.string()).describe("config/skins.yaml: champion id to exact Data Dragon skin name."),
+  "section-concepts": z
+    .record(z.string(), z.array(id))
+    .describe("config/section-concepts.yaml: Matchup Section id to the General Concept ids it applies."),
+} as const;
+
+/** Which authoring shape a repository path must follow; undefined for files the app writes itself. */
+export function shapeFor(path: string): keyof typeof files | undefined {
+  const p = path.replaceAll("\\", "/");
+  if (p.startsWith("archetype-matchups/")) return "archetype-matchup";
+  if (p.startsWith("matchups/")) return "matchup";
+  if (p.startsWith("champions/")) return "champion";
+  if (p.startsWith("concepts/")) return "concept";
+  if (p.startsWith("sources/")) return "source";
+  const config = /^config\/(focus-champions|archetypes|skins|section-concepts)\.yaml$/.exec(p);
+  return config ? (config[1] as keyof typeof files) : undefined;
+}
+
+export function jsonSchemas(): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(files).map(([name, shape]) => [name, z.toJSONSchema(shape, { io: "input" })]));
+}

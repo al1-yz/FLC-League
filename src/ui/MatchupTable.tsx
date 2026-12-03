@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { MatchupSummary } from "@/content";
 
@@ -17,6 +18,7 @@ const COLUMNS: Column[] = [
 
 /** The Focus Champion's Matchups, sortable by every column (FR-029). Empty values sort last. */
 export function MatchupTable({ matchups, focus }: { matchups: MatchupSummary[]; focus: string }) {
+  const router = useRouter();
   const [sort, setSort] = useState<{ column: string; descending: boolean }>({ column: "opponent", descending: false });
   const rows = useMemo(() => {
     const column = COLUMNS.find((c) => c.id === sort.column)!;
@@ -49,10 +51,12 @@ export function MatchupTable({ matchups, focus }: { matchups: MatchupSummary[]; 
         </tr>
       </thead>
       <tbody>
-        {rows.map((m) => (
-          <tr key={m.key}>
+        {rows.map((m) => {
+          const href = `/${m.key.replace("/", "/matchup/")}?as=${focus}`;
+          return (
+          <tr key={m.key} onClick={() => router.push(href)} className="cursor-pointer">
             <td>
-              <Link href={`/${m.key.replace("/", "/matchup/")}?as=${focus}`} className="flex items-center gap-3 text-ink hover:text-blush-300">
+              <Link href={href} onClick={(event) => event.stopPropagation()} className="flex items-center gap-3 text-ink hover:text-blush-300">
                 {m.opponent.icon ? (
                   // eslint-disable-next-line @next/next/no-img-element -- local Catalog file
                   <img src={m.opponent.icon} alt="" className="size-8 rounded-full" />
@@ -68,7 +72,8 @@ export function MatchupTable({ matchups, focus }: { matchups: MatchupSummary[]; 
             <td className="tabular-nums">{m.insights}</td>
             <td className={`tabular-nums ${m.unreviewed ? "text-lavender-200" : ""}`}>{m.unreviewed}</td>
           </tr>
-        ))}
+          );
+        })}
       </tbody>
     </table>
   );

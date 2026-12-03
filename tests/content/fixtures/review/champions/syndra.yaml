@@ -1,0 +1,3 @@
+primaryArchetype: control-mage
+insights:
+  - { id: syndra-trait-1, claim: Syndra is strongest with all spheres up., source: coach-curtis, link: "https://www.youtube.com/watch?v=y", locator: "00:30", patch: "16.22", noted: 2026-11-09, collectedBy: claude }

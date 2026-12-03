@@ -12,3 +12,6 @@ insights:
   - { id: spike-general, section: power-spikes, about: both, claim: Both spike hard at 6., source: coach-b, link: "https://example.com/9", patch: "16.22", noted: 2026-11-10, collectedBy: user }
 conflicts:
   - { id: c-lvl3, insights: [lvl3-a, lvl3-b] }
+references:
+  - { id: e2e-ref-1, source: stats-site, link: "https://example.com/stats/akali-vs-zed", forChampion: akali, rankFilter: emerald_plus, patches: "16.22", games: 412, winRate: 48.9, recorded: 2026-11-10 }
+  - { id: e2e-ref-2, source: stats-site, link: "https://example.com/stats/small", forChampion: akali, rankFilter: master_plus, patches: { from: "16.20", to: "16.22" }, games: 37, winRate: 62.1, recorded: 2026-11-10 }

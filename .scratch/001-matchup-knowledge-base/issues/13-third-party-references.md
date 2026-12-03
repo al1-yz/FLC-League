@@ -4,9 +4,13 @@
 
 **Blocked by:** #04
 
-**Status:** ready-for-agent
+**Status:** done (awaiting user review)
 
-- [ ] Reference shows Source, link, rank filter, Patch or range, games, recorded date
-- [ ] Below 100 games shows "insufficient data (N games)"
-- [ ] No figure ever combines two References or own statistics
-- [ ] Own statistics shown as "not available"
+- [x] Reference shows Source, link, rank filter, Patch or range, games, recorded date
+- [x] Below 100 games shows "insufficient data (N games)"
+- [x] No figure ever combines two References or own statistics
+- [x] Own statistics shown as "not available"
+
+## Comments
+
+- 2026-11-11 (Claude): The Statistics Section shows one card per Third-party Reference: champion, rank filter, Patch or patch range, figures, Source link, games and recorded date. Below 100 games the view carries no figures at all, only the text insufficient data (N games). References are never aggregated. Own statistics read Not available. A Reference whose `forChampion` is not one of the two champions is rejected (R-ABOUT).

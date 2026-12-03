@@ -3,12 +3,21 @@
  * The only code in LoLMechs that uses the network. Run with: npm run catalog:refresh
  *
  * Writes <content>/catalog/catalog.json, icons/<id>.png for every champion, and
- * splash/<id>.jpg for each Focus Champion, using the skin named in config/skins.yaml.
+ * splash/<id>.jpg for each Focus Champion and every champion in a Matchup file, using the skin
+ * named in config/skins.yaml (default skin otherwise).
+ *
+ * Data Dragon's splash art is at most 1215x717. For a sharper background, put a high-resolution copy
+ * of the same art in <content>/splash-hd/<id>.jpg (or .png, .webp); it is resized to at most
+ * 3840 px wide and used instead. See docs/content-format.md.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
+import sharp from "sharp";
+
+/** Backgrounds never need more than 4K; larger originals are scaled down to keep pages fast. */
+const HD_WIDTH = 3840;
 
 const DATA_DRAGON = "https://ddragon.leagueoflegends.com";
 
@@ -57,6 +66,12 @@ async function main() {
 
   const focus = await readYaml<Record<string, string[]>>(join(contentDir, "config", "focus-champions.yaml"), {});
   const focusIds = new Set(Object.values(focus).flat());
+  // Opponents get splash art too, for the Matchup page background.
+  for (const lane of ["mid", "bot"]) {
+    const dir = join(contentDir, "matchups", lane);
+    if (!existsSync(dir)) continue;
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".yaml"))) for (const id of file.slice(0, -5).split("--")) focusIds.add(id);
+  }
   const wantedSkins = await readYaml<Record<string, string>>(join(contentDir, "config", "skins.yaml"), {});
 
   await inBatches(champions, 8, (c) =>
@@ -64,6 +79,7 @@ async function main() {
   );
 
   const splashes = new Map<string, string>();
+  const hdSizes = new Map<string, string>();
   for (const c of champions.filter((c) => focusIds.has(c.id.toLowerCase()))) {
     const id = c.id.toLowerCase();
     const detail = await getJson<{ data: Record<string, { skins: DDSkin[] }> }>(
@@ -76,7 +92,15 @@ async function main() {
       console.warn(`  ! Skin "${wanted}" not found for ${c.name}. Available: ${skins.map((s) => s.name).join(", ")}`);
     }
     skin ??= skins[0];
-    await download(`${DATA_DRAGON}/cdn/img/champion/splash/${c.id}_${skin.num}.jpg`, join(catalogDir, "splash", `${id}.jpg`));
+    const target = join(catalogDir, "splash", `${id}.jpg`);
+    const hd = ["jpg", "jpeg", "png", "webp"].map((ext) => join(contentDir, "splash-hd", `${id}.${ext}`)).find((p) => existsSync(p));
+    if (hd) {
+      const { width, height } = await sharp(hd).metadata();
+      await sharp(hd).resize({ width: HD_WIDTH, withoutEnlargement: true }).jpeg({ quality: 84, mozjpeg: true }).toFile(target);
+      hdSizes.set(id, `${Math.min(width ?? 0, HD_WIDTH)}px wide, from ${width}x${height} in splash-hd/`);
+    } else {
+      await download(`${DATA_DRAGON}/cdn/img/champion/splash/${c.id}_${skin.num}.jpg`, target);
+    }
     splashes.set(id, skin.name === "default" ? c.name : skin.name);
   }
 
@@ -104,7 +128,7 @@ async function main() {
   await writeFile(join(catalogDir, "catalog.json"), `${JSON.stringify(catalog, null, 2)}\n`);
 
   console.log(`Catalog updated to ${patch} (Data Dragon ${version}): ${champions.length} champions, ${splashes.size} splash arts.`);
-  for (const [id, skin] of splashes) console.log(`  ${id}: ${skin}`);
+  for (const [id, skin] of splashes) console.log(`  ${id}: ${skin} (${hdSizes.get(id) ?? "Data Dragon, 1215px wide"})`);
 }
 
 main().catch((error) => {
