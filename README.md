@@ -16,6 +16,8 @@ It runs locally in the browser. Nothing is hosted, and the running app makes no 
   The app never picks a winner.
 - **Verdict and own notes.** After a game I record how hard the matchup felt (1 to 5), how confident
   I am, and notes per Section. Verdicts are kept per Patch.
+- **Deliberate practice.** One practice goal per game phase on the home page, a small log of how each
+  game went against it, and open questions that stay on the matchup until I answer them.
 - **Review.** Notes collected by an AI assistant show as Unreviewed until I approve or reject them.
 - **General Concepts.** Patch-independent fundamentals such as wave management, linked from the
   Matchup Sections that apply them.

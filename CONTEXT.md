@@ -71,6 +71,18 @@ _Avoid_: rating, score
 How well the user plays a Focus Champion, on a rough 1–10 scale, recorded with its date. The latest entry is current.
 _Avoid_: comfort, skill level
 
+**Practice Goal**:
+What the user is working on in one game phase (early, mid or late), whatever the champion. One per phase is current; it ends when mastered or replaced.
+_Avoid_: objective (that is a map objective), task
+
+**Game Log**:
+The user's record of single games on a Matchup: how each Practice Goal went, and whether the plan or the execution failed. Separate from the Verdict, which judges the Matchup as a whole.
+_Avoid_: match history
+
+**Question**:
+Something the user wants to find out about a Matchup, optionally about one Section. Open until answered, then kept with its answer.
+_Avoid_: to-do, doubt
+
 **Me Note**:
 Free text written by the user (Source: Me) attached to a Matchup Section or a General Concept.
 _Avoid_: comment, annotation

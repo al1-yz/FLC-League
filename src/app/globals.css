@@ -803,6 +803,27 @@ a:hover > .rail-node {
 .verdict-dot input:focus-visible + span {
   outline: 2px solid var(--color-lavender-300);
 }
+.choice span {
+  display: block;
+  background: rgb(19 18 16 / 0.5);
+  padding: 0.35rem 0.85rem;
+  border: 1px solid rgb(242 238 234 / 0.18);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: all 0.3s var(--ease-luxe);
+}
+.choice span:hover {
+  border-color: rgb(229 184 168 / 0.5);
+}
+.choice input:checked + span {
+  border-color: var(--color-blush-400);
+  color: var(--color-blush-300);
+}
+.choice input:focus-visible + span {
+  outline: 2px solid var(--color-lavender-300);
+}
 .me-note {
   border-left: 1px solid rgb(184 179 202 / 0.5);
   padding-left: 0.9rem;

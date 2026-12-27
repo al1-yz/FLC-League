@@ -4,6 +4,7 @@ import { loadKnowledgeBase } from "@/content";
 import { briefOf, type BriefPoint } from "@/content/brief";
 import { contentDir } from "@/content/config";
 import { EtherealScene } from "@/ui/EtherealScene";
+import { COOLDOWN_NOTE, Cooldowns } from "@/ui/Cooldowns";
 import { Tint } from "@/ui/Tint";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,8 @@ export default async function BriefPage({
   }
   const brief = briefOf(view);
   const [you, opponent] = view.champions;
+  const goals = kb.goals().flatMap((g) => (g.current ? [{ ...g.current, label: g.label }] : []));
+  const questions = view.questions.open;
   const full = `/${lane}/matchup/${pair}?as=${you.id}`;
 
   return (
@@ -64,13 +67,46 @@ export default async function BriefPage({
         </div>
         {brief.verdict?.notes && <p className="reveal mt-4 max-w-2xl text-lg italic text-ink-muted">“{brief.verdict.notes}”</p>}
 
+        {goals.length > 0 && (
+          <section className="reveal mt-10" style={{ "--i": 3 } as React.CSSProperties} aria-label="Your practice goals">
+            <h2 className="brief-card__title">Your practice goals</h2>
+            <dl className="grid gap-6 md:grid-cols-3">
+              {goals.map((g) => (
+                <div key={g.id}>
+                  <dt className="text-[0.75rem] uppercase tracking-[0.2em] text-ink-faint">{g.label}</dt>
+                  <dd className="mt-1 text-lg leading-snug text-ink">{g.text}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+
         <div className="mt-12 grid gap-5 md:grid-cols-2">
           <Card title="How you win" index={3} points={brief.winConditions} empty="No win conditions noted yet." href={`${full}#win-conditions`} />
           <Card title={`Respect ${opponent.name}'s spikes`} index={4} points={brief.theirSpikes} empty="No spikes noted yet." href={`${full}#power-spikes`} />
           <Card title={`Punish ${opponent.name}'s cooldowns`} index={5} points={brief.punish} empty="No cooldown windows noted yet." href={`${full}#cooldown-windows`} />
           <Card title="Your spikes" index={6} points={brief.yourSpikes} empty="No spikes noted yet." href={`${full}#power-spikes`} />
           <Card title="Runes and spells" index={7} points={brief.build} empty="No build notes yet." href={`${full}#runes`} />
-          <section className="brief-card reveal" style={{ "--i": 8 } as React.CSSProperties} aria-label="Your notes">
+          {view.cooldowns[1].length > 0 && (
+            <section className="brief-card reveal" style={{ "--i": 8 } as React.CSSProperties} aria-label={`${opponent.name}'s base cooldowns`}>
+              <h2 className="brief-card__title">
+                <Link href={`${full}#cooldowns`} className="hover:text-ink">{opponent.name}&apos;s base cooldowns</Link>
+              </h2>
+              <Cooldowns name={opponent.name} spells={view.cooldowns[1]} />
+              <p className="mt-4 text-xs text-ink-faint">{COOLDOWN_NOTE}</p>
+            </section>
+          )}
+          {questions.length > 0 && (
+            <section className="brief-card reveal" style={{ "--i": 9 } as React.CSSProperties} aria-label="Your open questions">
+              <h2 className="brief-card__title">Your open questions</h2>
+              <ul className="space-y-3">
+                {questions.map((q) => (
+                  <li key={q.id} className="text-lg leading-snug text-ink">{q.text}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section className="brief-card reveal" style={{ "--i": 10 } as React.CSSProperties} aria-label="Your notes">
             <h2 className="brief-card__title">Your notes</h2>
             {brief.yourNotes.length ? (
               <ul className="space-y-3">

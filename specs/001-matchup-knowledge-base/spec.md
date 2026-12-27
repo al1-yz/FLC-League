@@ -225,9 +225,9 @@ In a Matchup's Statistics section, the user sees hand-recorded Third-party Refer
 - **FR-024**: *Removed (D25.3).* Collected Insights are not reviewed in the app.
 - **FR-025**: *Removed (D25.3).* Conflicts are written in the content files (FR-021, D24.3).
 - **FR-026**: All in-app edits MUST persist across app restarts and MUST be stored in the same plain-text content format (FR-006), so that Claude and version control can read them.
-- **FR-026b**: The system MUST store the user's own data (Verdicts, Me notes, mastery) separately from Claude-collected content, so that writing one never overwrites the other. The app MUST NOT write into collected content (D25.3).
+- **FR-026b**: The system MUST store the user's own data (Verdicts, Me notes, mastery, practice goals, the game log, questions) separately from Claude-collected content, so that writing one never overwrites the other. The app MUST NOT write into collected content (D25.3).
 - **FR-026c**: When content changes on disk while the app is open, the system MUST reload it and re-validate it automatically, without losing unsaved in-app input.
-- **FR-026a**: All content (external Insights, Sources, Conflicts, General Concepts, Third-party References, Verdicts, Me notes, mastery) MUST live in a separate content repository whose location is configured by path. The public code repository MUST contain no collected content, only the format documentation and a small demo dataset written by the user.
+- **FR-026a**: All content (external Insights, Sources, Conflicts, General Concepts, Third-party References, Verdicts, Me notes, mastery, practice goals, the game log, questions) MUST live in a separate content repository whose location is configured by path. The public code repository MUST contain no collected content, only the format documentation and a small demo dataset written by the user.
 - **FR-027**: The app MUST NOT offer any way to create or edit external (non-Me) Insights' text in-app (ADR 0001).
 
 **Navigation and pages**
@@ -253,6 +253,10 @@ In a Matchup's Statistics section, the user sees hand-recorded Third-party Refer
 - **FR-040**: The app MUST run locally without any network access, without accounts, and without any in-app AI chat.
 - **FR-041**: The app MUST support only the Mid and Bot Lanes; content for any other lane MUST be rejected by validation.
 - **FR-042** *(added 2026-12-02, D22.10)*: Users MUST be able to record their mastery (1–10) of each Focus Champion from its page, stored in their own data with the date. The latest entry is current; earlier ones stay as history. Each Verdict MUST show the mastery held on its date. The scale's anchors are explained in our own words, credited to Dopa.
+- **FR-043** *(added 2026-12-26, D26.1, D27.2–D27.4)*: Users MUST be able to keep one current practice goal per game phase (early, mid, late), for every champion: free text with an optional General Concept. Goals are set, changed and marked mastered on the home page; earlier goals stay as history. "Before the game" MUST show the current goals.
+- **FR-044** *(added 2026-12-26, D26.1, D26.2, D27.1)*: The form that saves a Verdict MUST also let the user record, optionally, whether each current goal was met, partly met or missed, and whether the plan worked, the plan was wrong or the execution was wrong. Any answer adds one entry to the Matchup's game log (date, Patch, champion played); with no answers, only the Verdict is saved. Log entries can be deleted and are never combined with the Verdict.
+- **FR-045** *(added 2026-12-26, D26.3, D27.5)*: Users MUST be able to ask questions on a Matchup, optionally about one Section. Open questions MUST show near the top of the Matchup page and on "Before the game". An answered question leaves the open list and stays on the Matchup with its answer, in its Section when it has one.
+- **FR-046** *(added 2026-12-26, D26.4, D27.6)*: The Matchup page MUST show the base cooldown per rank of both champions' abilities, and "Before the game" the Opponent's, both saying that ability haste lowers them. They come from the Catalog. An ability without a value in Riot's data MUST be shown as "not listed", never as 0.
 
 ### Key Entities *(include if feature involves data)*
 

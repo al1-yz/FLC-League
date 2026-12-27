@@ -27,11 +27,14 @@ contract links to it rather than being maintained in parallel.
 └── me/                          # written ONLY by the app (user's own data)
     ├── verdicts.yaml
     ├── notes.yaml
-    └── conflicts.yaml           # Conflicts flagged by the user
+    ├── mastery.yaml             # {champion, level, date}
+    ├── goals.yaml               # {id, phase, text, concept?, setAt, endedAt?, mastered?}
+    ├── games.yaml               # {id, matchup, playedAs, patch, date, goals?: [{goal, result}], plan?}
+    └── questions.yaml           # {id, matchup, section?, text, askedAt, answer?, answeredAt?}
 ```
 
 **Ownership** (FR-026b): Claude writes everything except `catalog/` and `me/`. The app writes only
-`me/`, plus deleting a rejected Insight from its collected file.
+`me/` (D25.3).
 
 ## Matchup file (example, abridged)
 

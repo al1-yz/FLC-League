@@ -10,7 +10,7 @@ test("user records a Verdict and a Me note after a game, and both persist", asyn
   await verdict.locator("label.verdict-dot").filter({ hasText: "4" }).click();
   await verdict.getByLabel("Confidence").selectOption("medium");
   await verdict.getByLabel("Notes").fill("Lost lane pre-6.");
-  await verdict.getByRole("button", { name: "Record verdict" }).click();
+  await verdict.getByRole("button", { name: "Save" }).click();
 
   await expect(verdict).toContainText("4 / 5 · medium confidence · Patch 16.22");
   await expect(verdict).toContainText("Lost lane pre-6.");

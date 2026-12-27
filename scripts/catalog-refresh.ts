@@ -2,9 +2,9 @@
  * Refreshes the Catalog from Riot's Data Dragon into the Content Repository (FR-001).
  * The only code in LoLMechs that uses the network. Run with: npm run catalog:refresh
  *
- * Writes <content>/catalog/catalog.json, icons/<id>.png for every champion, and
- * splash/<id>.jpg for each Focus Champion and every champion in a Matchup file, using the skin
- * named in config/skins.yaml (default skin otherwise).
+ * Writes <content>/catalog/catalog.json (with every champion's base ability cooldowns per rank,
+ * D26.4), icons/<id>.png for every champion, and splash/<id>.jpg for each Focus Champion and every
+ * champion in a Matchup file, using the skin named in config/skins.yaml (default skin otherwise).
  *
  * Data Dragon's splash art is at most 1215x717. For a sharper background, put a high-resolution copy
  * of the same art in <content>/splash-hd/<id>.jpg (or .png, .webp); it is resized to at most
@@ -23,6 +23,7 @@ const DATA_DRAGON = "https://ddragon.leagueoflegends.com";
 
 type DDChampion = { id: string; name: string; image: { full: string } };
 type DDSkin = { num: number; name: string };
+type DDSpell = { name: string; cooldown: number[]; maxammo?: string };
 type DDRuneTree = { id: number; name: string; slots: { runes: { id: number; name: string }[] }[] };
 
 async function getJson<T>(url: string): Promise<T> {
@@ -61,6 +62,17 @@ async function main() {
   const champions = Object.values(
     (await getJson<{ data: Record<string, DDChampion> }>(`${cdn}/data/en_US/champion.json`)).data,
   );
+  // One file with every champion's abilities, instead of one request per champion.
+  const abilities = (await getJson<{ data: Record<string, { spells: DDSpell[] }> }>(`${cdn}/data/en_US/championFull.json`)).data;
+  const spellsOf = (id: string) =>
+    abilities[id].spells.slice(0, 4).map((spell, i) => {
+      // All zeros means Data Dragon has no value: a passive, or a gap in its data (e.g. Veigar W).
+      const cooldowns = spell.cooldown.some((seconds) => seconds > 0) ? spell.cooldown : [];
+      // For abilities with charges the value is the delay between casts, not the recharge time, which
+      // Data Dragon lacks. It also claims charges for some normal abilities (LeBlanc R), hence the limit.
+      const charges = Number(spell.maxammo);
+      return { key: "QWER"[i], name: spell.name, cooldowns, ...(charges > 1 && Math.max(...cooldowns, 0) <= 5 && { charges }) };
+    });
   const items = (await getJson<{ data: Record<string, { name: string }> }>(`${cdn}/data/en_US/item.json`)).data;
   const runeTrees = await getJson<DDRuneTree[]>(`${cdn}/data/en_US/runesReforged.json`);
 
@@ -115,6 +127,7 @@ async function main() {
           id,
           name: c.name,
           icon: `icons/${id}.png`,
+          spells: spellsOf(c.id),
           ...(splashes.has(id) && { splash: `splash/${id}.jpg`, skin: splashes.get(id) }),
         };
       })

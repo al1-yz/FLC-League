@@ -1,6 +1,10 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { loadKnowledgeBase } from "@/content";
+import { contentDir } from "@/content/config";
 import { EtherealScene } from "@/ui/EtherealScene";
+import { PracticeGoals } from "@/ui/PracticeGoals";
+import { masterGoalAction, setGoalAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +13,7 @@ const LANDING_IMAGE = "/landing/fjord.jpg";
 
 export default function Landing() {
   const image = existsSync(join(process.cwd(), "public", LANDING_IMAGE)) ? LANDING_IMAGE : undefined;
+  const { kb } = loadKnowledgeBase(contentDir());
 
   return (
     <div className="relative -mt-[4.5rem] min-h-screen overflow-hidden">
@@ -29,6 +34,8 @@ export default function Landing() {
           </p>
         </div>
       </section>
+
+      <PracticeGoals goals={kb.goals()} concepts={kb.concepts()} set={setGoalAction} master={masterGoalAction} />
     </div>
   );
 }

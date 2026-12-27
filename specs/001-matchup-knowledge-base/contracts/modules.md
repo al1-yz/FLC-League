@@ -34,9 +34,14 @@ unreviewed(): UnreviewedItem[]                                 // FR-035
 recordVerdict(dir, key, input: {difficulty, confidence, notes}): Result   // patch = catalog.currentPatch
 saveMeNote(dir, target, text, id?): Result
 deleteMeNote(dir, id): Result
-approveInsight(dir, insightId): Result
-rejectInsight(dir, insightId): Result     // deletes from collected file + removes its Conflicts
-flagConflict(dir, x, y): Result           // refuses unless I17 holds
+recordMastery(dir, champion, level): Result
+setGoal(dir, {phase, text, concept?}): Result            // ends the phase's current goal
+masterGoal(dir, id): Result
+logGame(dir, key, {playedAs, goals, plan?}): Result      // adds nothing when nothing was answered
+deleteGame(dir, id): Result
+askQuestion(dir, key, text, section?): Result
+answerQuestion(dir, id, answer): Result
+deleteQuestion(dir, id): Result
 ```
 
 - `Result` = `{ok: true}` or `{ok: false, reason}`, where `reason` is a plain-language message shown in the UI (FR-025).

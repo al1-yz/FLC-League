@@ -41,6 +41,10 @@ export const catalogFile = z.object({
       icon: z.string().optional(),
       splash: z.string().optional(),
       skin: z.string().optional(),
+      /** Base cooldowns per rank, in seconds (D26.4). Missing in Catalogs refreshed before 2026-12. */
+      spells: z
+        .array(z.object({ key: z.enum(["Q", "W", "E", "R"]), name: z.string(), cooldowns: z.array(z.number()), charges: z.number().optional() }))
+        .default([]),
     }),
   ),
   items: z.array(z.object({ id: z.string(), name: z.string() })).default([]),

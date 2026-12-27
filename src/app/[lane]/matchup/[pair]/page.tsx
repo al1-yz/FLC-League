@@ -1,11 +1,21 @@
 import Link from "next/link";
-import type { InsightView, ReferenceView, SectionView } from "@/content";
+import type { InsightView, QuestionView, ReferenceView, SectionView } from "@/content";
 import { loadKnowledgeBase } from "@/content";
 import { contentDir } from "@/content/config";
 import { DetailCircle, LaneSection, PhaseStack } from "@/ui/Blueprint";
 import { EtherealScene } from "@/ui/EtherealScene";
 import { VerdictPanel } from "@/ui/VerdictPanel";
-import { deleteMeNoteAction, recordVerdictAction, saveMeNoteAction } from "./actions";
+import { COOLDOWN_NOTE, Cooldowns } from "@/ui/Cooldowns";
+import { AnsweredQuestions, Questions } from "@/ui/Questions";
+import {
+  answerQuestionAction,
+  askQuestionAction,
+  deleteGameAction,
+  deleteMeNoteAction,
+  deleteQuestionAction,
+  recordGameAction,
+  saveMeNoteAction,
+} from "./actions";
 import { Reveal } from "@/ui/Reveal";
 import { Tint } from "@/ui/Tint";
 import { CreditLine } from "@/ui/CoachNote";
@@ -81,7 +91,23 @@ export default async function MatchupPage({
       </header>
 
       <section className="mx-auto max-w-7xl px-10 pb-14">
-        <VerdictPanel matchup={view.key} verdict={view.verdict} action={recordVerdictAction} />
+        <VerdictPanel
+          matchup={view.key}
+          playedAs={you.id}
+          verdict={view.verdict}
+          goals={kb.goals()}
+          games={view.games}
+          action={recordGameAction}
+          deleteGame={deleteGameAction}
+        />
+        <Questions
+          matchup={view.key}
+          questions={view.questions}
+          sections={notes.flatMap((g) => g.sections)}
+          ask={askQuestionAction}
+          answer={answerQuestionAction}
+          remove={deleteQuestionAction}
+        />
       </section>
 
       {/* Analysis sheet */}
@@ -119,6 +145,21 @@ export default async function MatchupPage({
         </div>
       </section>
 
+      {view.cooldowns.some((spells) => spells.length > 0) && (
+        <section id="cooldowns" aria-labelledby="cooldowns-title" className="legible mx-auto max-w-7xl scroll-mt-24 px-10 pt-20">
+          <h2 id="cooldowns-title" className="sheet__title">Cooldowns</h2>
+          <div className="grid gap-x-16 gap-y-10 md:grid-cols-2">
+            {[you, opponent].map((c, i) => (
+              <div key={c.id}>
+                <h3 className="mb-3 text-[0.82rem] uppercase tracking-[0.25em] text-blush-300">{c.name}</h3>
+                <Cooldowns name={c.name} spells={view.cooldowns[i]} />
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-xs text-ink-faint">{COOLDOWN_NOTE}</p>
+        </section>
+      )}
+
       {/* Coach notes as a river: notes drift in along a winding line */}
       <section aria-labelledby="notes-title" className="legible relative mx-auto max-w-5xl px-10 py-24">
         <h2 id="notes-title" className="sheet__title text-center">Coach notes</h2>
@@ -129,7 +170,7 @@ export default async function MatchupPage({
           {notes.flatMap((g) => g.sections).map((section, i) => (
             <li key={section.id} className={`md:w-[46%] ${i % 2 ? "md:ml-auto" : ""}`}>
               <Reveal delay={60}>
-                <Annotation index={i + 1} section={section} opponent={opponent.name} matchup={view.key} />
+                <Annotation index={i + 1} section={section} opponent={opponent.name} matchup={view.key} answered={view.questions.answered.filter((q) => q.section?.id === section.id)} />
               </Reveal>
             </li>
           ))}
@@ -210,7 +251,7 @@ function Spec({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Annotation({ index, section, opponent, matchup }: { index: number; section: SectionView; opponent: string; matchup: string }) {
+function Annotation({ index, section, opponent, matchup, answered }: { index: number; section: SectionView; opponent: string; matchup: string; answered: QuestionView[] }) {
   const inConflict = new Set(section.conflicts.flat());
   const byId = new Map(section.insights.map((i) => [i.id, i]));
   const plain = section.insights.filter((i) => !inConflict.has(i.id));
@@ -267,6 +308,9 @@ function Annotation({ index, section, opponent, matchup }: { index: number; sect
           </ul>
         </div>
       ))}
+      <div className="pl-9">
+        <AnsweredQuestions label={`Answered questions on ${section.title}`} questions={answered} remove={deleteQuestionAction} />
+      </div>
       <MeNotes section={section} matchup={matchup} />
     </section>
   );

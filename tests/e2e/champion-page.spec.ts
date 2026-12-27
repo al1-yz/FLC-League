@@ -24,7 +24,7 @@ test("searching an opponent opens an empty Matchup ready for a Verdict", async (
 
   await expect(page).toHaveURL(/\/mid\/matchup\/orianna--zed\?as=orianna/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Orianna vs Zed");
-  await expect(page.getByRole("button", { name: "Record verdict" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
   await expect(page.getByText("Awaiting coach notes.").first()).toBeVisible();
 });
 

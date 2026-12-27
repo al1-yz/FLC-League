@@ -24,6 +24,8 @@ Matchup = {Champion A, Champion B} + Lane     (unordered; ≥1 is a Focus Champi
   │     └── links to 0..n General Concepts
   ├── 0..n Insights (each in exactly one Section, tagged about: A | B | both)
   ├── 0..1 Verdict (Me)
+  ├── 0..n Games in the log (Me)
+  ├── 0..n Questions (Me)
   └── Statistics (own totals + Third-party References)
 Archetype Matchup = (Archetype, Archetype, Lane)
   ├── Insights (authored)

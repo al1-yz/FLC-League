@@ -32,7 +32,10 @@ All content lives in a separate, private folder. The app finds it through `LOLME
 └── me/                                   # written ONLY by the app
     ├── verdicts.yaml
     ├── notes.yaml
-    └── mastery.yaml
+    ├── mastery.yaml
+    ├── goals.yaml
+    ├── games.yaml
+    └── questions.yaml
 ```
 
 ### Who writes what
@@ -41,7 +44,7 @@ All content lives in a separate, private folder. The app finds it through `LOLME
 |---|---|---|
 | `catalog/` | `npm run catalog:refresh` | Never edit by hand. |
 | `config/`, `sources/`, `champions/`, `matchups/`, `concepts/`, `archetype-matchups/` | Claude or the user, in an editor | The app never edits the text of these files. |
-| `me/` | The app | The user's Verdicts, Me notes and mastery per Focus Champion. Never write here by hand. |
+| `me/` | The app | The user's Verdicts, Me notes, mastery per Focus Champion, practice goals, game log and questions. Never write here by hand. |
 
 Collected Insights are not reviewed in the app (D25.3): the coaches are trusted Sources. Write each
 Insight in **block style**, one `- ` item per entry, as in the examples below.
@@ -347,6 +350,8 @@ insights:
 
 Written by `npm run catalog:refresh` from Riot's Data Dragon. Shown here so you know which ids
 exist; never write it by hand. Champion ids are the lowercase Data Dragon ids (`kaisa`, `leblanc`).
+`spells` holds base cooldowns per rank in seconds; an empty list means Riot's data has no value, and
+with `charges` the value is the delay between casts, not the recharge time.
 
 ```json file=catalog/catalog.json
 {
@@ -357,7 +362,11 @@ exist; never write it by hand. Champion ids are the lowercase Data Dragon ids (`
     { "id": "ezreal", "name": "Ezreal" },
     { "id": "kaisa", "name": "Kai'Sa" },
     { "id": "orianna", "name": "Orianna" },
-    { "id": "syndra", "name": "Syndra" },
+    {
+      "id": "syndra",
+      "name": "Syndra",
+      "spells": [{ "key": "Q", "name": "Dark Sphere", "cooldowns": [7, 7, 7, 7, 7] }]
+    },
     { "id": "zed", "name": "Zed" }
   ],
   "items": [{ "id": "3157", "name": "Zhonya's Hourglass" }]

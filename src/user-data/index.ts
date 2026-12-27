@@ -3,18 +3,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { readList, writeList } from "./files";
+import { currentPatch, date, type Result } from "./shared";
 
-export type Result = { ok: true } | { ok: false; reason: string };
+export type { Result } from "./shared";
+export * from "./practice";
 export type Confidence = "low" | "medium" | "high";
 export type VerdictRecord = { matchup: string; patch: string; difficulty: number; confidence: Confidence; notes: string; recordedAt: string };
 export type NoteTarget = { matchup: string; section: string } | { concept: string };
 /** The user's mastery of a Focus Champion on a given day, 1–10 (D22.10). */
 export type MasteryRecord = { champion: string; level: number; date: string };
 export type MeNoteRecord = { id: string; target: NoteTarget; text: string; createdAt: string; updatedAt: string };
-
-const date = (now: Date) => now.toISOString().slice(0, 10);
-const currentPatch = (dir: string): string =>
-  (JSON.parse(readFileSync(join(dir, "catalog", "catalog.json"), "utf8")) as { currentPatch: string }).currentPatch;
 
 /**
  * Records the user's Verdict on a Matchup for the current Patch (FR-022): replaces the Verdict of the

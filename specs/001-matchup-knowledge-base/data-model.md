@@ -25,6 +25,9 @@ Phase 1 of `/speckit-plan`. Terms are defined in `CONTEXT.md`, and invariants `I
 | **ThirdPartyReference** | id, sourceId, link, forChampion, rankFilter (`emerald_plus`, `diamond_plus`, `master_plus`), patches (one Patch or a {from, to} range), games, winRate?, extra{label: value}, recorded | rank ≥ Emerald (I7); below 100 games the figures are shown as insufficient data (I8); never combined with other figures (I9) |
 | **Conflict** | id, insightIds [x, y], flaggedBy (`claude`, `user`) | same subject and section, x ≠ y, both exist (I17) |
 | **Verdict** | matchupKey, patch, difficulty 1–5, confidence (`low`, `medium`, `high`), notes, recordedAt | at most one per (matchup, patch); the latest Patch is used in tables and the graph (FR-022a) |
+| **PracticeGoal** | id, phase (`early`, `mid`, `late`), text, concept?, setAt, endedAt?, mastered? | at most one without `endedAt` per phase (FR-043) |
+| **Game** | id, matchupKey, playedAs, patch, date, goals? (goal id, `met`/`partly`/`missed`), plan? (`worked`, `plan-wrong`, `execution-wrong`) | at least one of goals and plan (FR-044) |
+| **Question** | id, matchupKey, section?, text, askedAt, answer?, answeredAt? | open while it has no answer (FR-045) |
 | **MeNote** | id, target (`{matchup, section}` or `{concept}`), text, createdAt, updatedAt | Source is always `me` |
 | **GeneralConcept** | id, name, summary?, insights[], appliedIn[] (derived from the section→concept map) | Insights have no Patch (I2) |
 | **SectionConceptMap** | section → conceptIds[] | from `config/section-concepts.yaml` (FR-019) |
@@ -36,7 +39,7 @@ Phase 1 of `/speckit-plan`. Terms are defined in `CONTEXT.md`, and invariants `I
 - **reviewStatus**: `unreviewed` when `collectedBy = claude` and the id isn't in `me/review.yaml` approvals; otherwise `reviewed` (I13).
 - **possiblyOutdated**: `insight.patch < catalog.currentPatch` (FR-020).
 - **Perspective**: a view of a Matchup from one of its Focus Champions. Insights `about` that champion go under "you", about the other under "Opponent", and `both` under shared (FR-017).
-- **Matchups listed for a Focus Champion**: every Matchup that has at least one Insight, MeNote, Verdict or Reference (spec Assumptions).
+- **Matchups listed for a Focus Champion**: every Matchup that has at least one Insight, MeNote, Verdict, Question or Reference (spec Assumptions).
 
 ## State transitions
 

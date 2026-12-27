@@ -4,6 +4,15 @@ import { parse } from "yaml";
 import type { z } from "zod";
 import { readList } from "../user-data/files";
 import type { MasteryRecord, MeNoteRecord, VerdictRecord } from "../user-data";
+import {
+  GOAL_RESULTS,
+  PHASES,
+  PLAN_OUTCOMES,
+  type GameRecord,
+  type GoalRecord,
+  type Phase,
+  type QuestionRecord,
+} from "../user-data/practice";
 import { SECTION_GROUPS, SECTIONS, sectionsFor, type ChampionId, type Lane, type MatchupKey } from "./domain";
 import {
   RANK_FILTERS,
@@ -59,7 +68,22 @@ export type MatchupView = {
   groups: { id: string; title: string; sections: SectionView[] }[];
   /** Hand-recorded Third-party References, each shown on its own and never combined (FR-036, I9). */
   references: ReferenceView[];
+  /** Base cooldowns of both champions, perspective first (D27.6); empty until the Catalog has them. */
+  cooldowns: [SpellView[], SpellView[]];
+  /** The user's logged games on this Matchup, newest first (D27.1). */
+  games: GameView[];
+  /** The user's questions, open ones oldest first, then answered ones newest first (D27.5). */
+  questions: { open: QuestionView[]; answered: QuestionView[] };
 };
+
+/** One ability's base cooldown at each rank, in seconds; empty when Riot's data lists none. With `charges`, it is the delay between casts. */
+export type SpellView = { key: "Q" | "W" | "E" | "R"; name: string; cooldowns: number[]; charges?: number };
+export type GameView = { id: string; date: string; patch: string; playedAs: ChampionView; plan?: string; goals: { phase: string; text: string; result: string }[] };
+export type QuestionView = { id: string; text: string; section?: { id: string; title: string }; askedAt: string; answer?: string; answeredAt?: string };
+
+type GoalView = { id: string; text: string; setAt: string; endedAt?: string; mastered: boolean; concept?: { id: string; name: string } };
+/** A game phase with the user's current practice goal and earlier ones, newest first (D27.2, D27.4). */
+export type GoalPhaseView = { phase: Phase; label: string; current?: GoalView; history: GoalView[] };
 
 export type ReferenceView = {
   id: string;
@@ -176,6 +200,8 @@ export type KnowledgeBase = {
   matchupsFor(focus: ChampionId, lane: Lane): MatchupSummary[];
   focusChampions(lane: Lane): FocusChampion[];
   mastery(champion: ChampionId): MasteryView;
+  /** The user's practice goals, one entry per phase in order (D26.1). */
+  goals(): GoalPhaseView[];
   matchup(key: MatchupKey, perspective: ChampionId): MatchupView;
   opponent(id: ChampionId): OpponentView;
   archetypeMatchup(key: string): ArchetypeMatchupView;
@@ -550,6 +576,11 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
 
   const verdicts = readList<VerdictRecord>(contentDir, "verdicts.yaml");
   const meNotes = readList<MeNoteRecord>(contentDir, "notes.yaml");
+  const goals = readList<GoalRecord>(contentDir, "goals.yaml");
+  const games = readList<GameRecord>(contentDir, "games.yaml");
+  const questions = readList<QuestionRecord>(contentDir, "questions.yaml");
+  const labelOf = (list: readonly { id: string; label: string }[], id: string) => list.find((x) => x.id === id)?.label ?? id;
+  const spellsOf = (id: ChampionId): SpellView[] => catalog.champions.find((c) => c.id === id)?.spells ?? [];
   /** Oldest first; malformed entries are skipped. */
   const masteryLog = readList<MasteryRecord>(contentDir, "mastery.yaml")
     .filter((m) => m && typeof m.champion === "string" && Number.isInteger(m.level) && m.level >= 1 && m.level <= 10 && m.date)
@@ -633,6 +664,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         ...matchups.keys(),
         ...verdicts.map((v) => v.matchup),
         ...meNotes.flatMap((n) => ("matchup" in n.target ? [n.target.matchup] : [])),
+        ...questions.map((q) => q.matchup),
       ]);
       return [...keys]
         .map((key) => [key, matchupOrEmpty(key)] as const)
@@ -708,6 +740,23 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
       const mine = masteryLog.filter((m) => m.champion === id).map(({ level, date }) => ({ level, date })).reverse();
       return mine.length ? { current: mine[0], history: mine.slice(1) } : { history: [] };
     },
+    goals() {
+      return PHASES.map(({ id: phase, label }) => {
+        const mine = goals
+          .filter((g) => g.phase === phase)
+          .map((g): GoalView => ({
+            id: g.id,
+            text: g.text,
+            setAt: g.setAt,
+            ...(g.endedAt && { endedAt: g.endedAt }),
+            mastered: Boolean(g.mastered),
+            // A concept that no longer exists just loses its link.
+            ...(g.concept && concepts.has(g.concept) && { concept: { id: g.concept, name: concepts.get(g.concept)!.name } }),
+          }));
+        const current = mine.find((g) => !g.endedAt);
+        return { phase, label, ...(current && { current }), history: mine.filter((g) => g.endedAt).reverse() };
+      });
+    },
     focusChampions(lane) {
       return focus[lane].map((id) => ({ id, name: champion(id).name, lane }));
     },
@@ -781,6 +830,33 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         perspective,
         champions: [champion(perspective), champion(opponent)],
         ...(bothFocus && { switchTo: opponent }),
+        cooldowns: [spellsOf(perspective), spellsOf(opponent)],
+        games: games
+          .filter((g) => g.matchup === key)
+          .reverse()
+          .map((g) => ({
+            id: g.id,
+            date: g.date,
+            patch: g.patch,
+            playedAs: champion(g.playedAs),
+            ...(g.plan && { plan: labelOf(PLAN_OUTCOMES, g.plan) }),
+            goals: (g.goals ?? []).flatMap(({ goal, result }) => {
+              const record = goals.find((x) => x.id === goal);
+              return record ? [{ phase: labelOf(PHASES, record.phase), text: record.text, result: labelOf(GOAL_RESULTS, result) }] : [];
+            }),
+          })),
+        questions: (() => {
+          const mine = questions
+            .filter((q) => q.matchup === key)
+            .map(({ matchup: _, section, ...q }): QuestionView => {
+              const found = sectionsFor(m.lane).find((s) => s.id === section);
+              return { ...q, ...(found && { section: { id: found.id, title: found.title } }) };
+            });
+          return {
+            open: mine.filter((q) => !q.answer),
+            answered: mine.filter((q) => q.answer).sort((a, b) => b.answeredAt!.localeCompare(a.answeredAt!)),
+          };
+        })(),
         ...(() => {
           const mine = verdicts
             .filter((v) => v.matchup === key)
