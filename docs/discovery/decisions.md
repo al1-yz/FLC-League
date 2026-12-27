@@ -256,6 +256,7 @@ Measured first with the user's key: 149 ranked games on BR, EUW and KR, all Patc
 - **D28.17** **gol.gg and LoLalytics**: links and hand-copied, credited numbers only. Neither gives permission to collect automatically.
 - **D28.18** A game sheet is kept for **every** game with a Focus Champion, since D29 needs item timings from all of them (first agreed only for listed games, then widened). Other games keep one line for Archetype figures. Solo queue games more than three Patches old are deleted; pro and own games stay.
 - **D28.19** Game-length groups: under 25, 25–30, 30–35 and over 35 minutes.
+- **D28.20** The user works on this project on **one PC only** from now on, so collected games stay on it in one local file (ADR 0005). Plan approved.
 
 ## Next feature idea: path to victory — 2026-12-27
 

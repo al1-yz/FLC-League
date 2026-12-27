@@ -176,7 +176,7 @@ The user opens their Orianna into Syndra loss, picks Knight's game in the same M
 - **FR-002**: A run MUST read ranked solo queue games of Emerald and above from Brazil, EU West and Korea, at the same time, within Riot's limits (D3.2, D3.11).
 - **FR-003**: Collecting MUST cover every Matchup of every Focus Champion in its Lane. Adding a Focus Champion MUST need no code change.
 - **FR-004**: A new run MUST continue from earlier runs, and no game may be stored or counted twice in a Lane (I21).
-- **FR-005**: Each solo queue game MUST carry its server, Patch and the rank and LP of the player it was found through, at the time of collecting. The app MUST state that this is an approximation, since a game's players can differ in rank.
+- **FR-005**: Each solo queue game MUST carry its server, Patch and rank at the time of collecting. A Challenger game is one where at least one of the two laners is in Challenger, and it shows that laner's LP. When a laner's own rank isn't known, the rank of the player the game was found through is used and the app says it is approximate.
 - **FR-006**: Collecting MUST also read pro games from Leaguepedia, credited, for the Focus Champions in their Lane (D28.15).
 - **FR-007**: A game sheet MUST be kept for every collected game with a Focus Champion, including who played which champion on both teams and the team gold gap per minute, so that later analysis can compare items, timings and results (D28.18, D29.1). Games without a Focus Champion MUST keep only what Archetype figures need.
 - **FR-008**: Solo queue games more than three Patches old MUST be deleted, unless the user wrote a note on them. Pro and own games MUST be kept.
