@@ -7,7 +7,8 @@ mid:
   - [Chovy]
   - [Faker, "Knight (Zhuo Ding)", Bdd]
 bot:
-  - [Ruler, "Viper (Park Do-hyeon)", Gumayusi]
+  - [Ruler]
+  - ["Viper (Park Do-hyeon)", Gumayusi, Peyz]
 ```
 
 In `concepts/<id>.yaml` (rule **R-GAME**: the note is required, the date is 2023 or later, and it carries a credit):
