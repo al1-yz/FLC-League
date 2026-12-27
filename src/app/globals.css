@@ -287,17 +287,6 @@ button:disabled {
   to { stroke-dashoffset: 0; }
 }
 
-.choice {
-  border: 1px solid rgb(184 179 202 / 0.16);
-  border-radius: 12px;
-  background: rgb(19 18 16 / 0.35);
-  transition: border-color 0.4s var(--ease-luxe), background 0.4s var(--ease-luxe);
-}
-.choice:hover {
-  border-color: rgb(229 184 168 / 0.6);
-  background: rgb(229 184 168 / 0.05);
-}
-
 /* ---------- Game-plan rail over the particle wave ---------- */
 
 .rail-node {
@@ -817,6 +806,7 @@ a:hover > .rail-node {
 .choice span:hover {
   border-color: rgb(229 184 168 / 0.5);
 }
+.choice [aria-current] span,
 .choice input:checked + span {
   border-color: var(--color-blush-400);
   color: var(--color-blush-300);

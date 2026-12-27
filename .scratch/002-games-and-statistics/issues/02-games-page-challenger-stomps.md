@@ -4,8 +4,12 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done (awaiting user review)
 
-- [ ] Challenger: highest LP first, no stomps
-- [ ] Stomps: any of the three limits, order by gold, CS or XP, ahead or behind
-- [ ] Server filter; empty lists explain themselves
+- [x] Challenger: highest LP first, no stomps
+- [x] Stomps: any of the three limits, order by gold, CS or XP, ahead or behind
+- [x] Server filter; empty lists explain themselves
+
+## Comments
+
+- 2026-12-27 (Claude): Pro and Yours appear as lists when tickets 04 and 05 are built, so there are no empty tabs meanwhile. Rows open a game sheet with ticket 03. A list shows its first 50 games.

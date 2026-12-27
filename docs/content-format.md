@@ -29,6 +29,7 @@ All content lives in a separate, private folder. The app finds it through `LOLME
 ├── matchups/<lane>/<a>--<b>.yaml         # a < b alphabetically
 ├── concepts/<conceptId>.yaml
 ├── archetype-matchups/<lane>/<archA>--<archB>.yaml
+├── games/games.db                       # collected games; ignored by git (ADR 0005)
 └── me/                                   # written ONLY by the app
     ├── verdicts.yaml
     ├── notes.yaml
@@ -44,6 +45,7 @@ All content lives in a separate, private folder. The app finds it through `LOLME
 |---|---|---|
 | `catalog/` | `npm run catalog:refresh` | Never edit by hand. |
 | `config/`, `sources/`, `champions/`, `matchups/`, `concepts/`, `archetype-matchups/` | Claude or the user, in an editor | The app never edits the text of these files. |
+| `games/` | `npm run games:collect` | Collected games. Not text; read it through the app. |
 | `me/` | The app | The user's Verdicts, Me notes, mastery per Focus Champion, practice goals, game log and questions. Never write here by hand. |
 
 Collected Insights are not reviewed in the app (D25.3): the coaches are trusted Sources. Write each

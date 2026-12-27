@@ -12,6 +12,7 @@
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "catalog:refresh": "node --env-file-if-exists=.env.local scripts/catalog-refresh.ts",
+    "games:collect": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env.local scripts/games-collect.ts",
     "schema:generate": "node scripts/schema-generate.ts"
   },
   "dependencies": {

@@ -65,6 +65,9 @@ export default async function MatchupPage({
           <Link href={`/${view.key.replace("/", "/matchup/")}/brief?as=${you.id}`} className="glass-pill">
             Before the game ⚡
           </Link>
+          <Link href={`/${view.key.replace("/", "/matchup/")}/games?as=${you.id}`} className="glass-pill">
+            Games →
+          </Link>
           {view.switchTo && (
             <Link href={`/${view.key.replace("/", "/matchup/")}?as=${view.switchTo}`} className="glass-pill">
               See it as {opponent.name} ⇄

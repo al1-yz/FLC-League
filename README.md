@@ -24,7 +24,8 @@ It runs locally in the browser. Nothing is hosted, and the running app makes no 
 - **Opponents and Archetypes.** What a champion is like in general, and principles that hold between
   kinds of champion.
 - **Statistics.** Hand-recorded third-party references, each shown on its own, with "insufficient
-  data" below 100 games. Own statistics from the Riot API are a separate feature, not built yet.
+  data" below 100 games. Collected games are listed per matchup; our own
+  statistics from them are being built.
 
 ## Why it is built this way
 
@@ -70,7 +71,14 @@ Then download champion names, icons and splash art from Riot's Data Dragon into 
 npm run catalog:refresh
 ```
 
-That command is the only code that uses the network.
+To collect ranked games, add a personal Riot key to `.env.local` as `RIOT_API_KEY` and run the
+command below. It stops after an hour, or whenever you press Ctrl+C, and continues from there next time.
+
+```bash
+npm run games:collect
+```
+
+These two commands are the only code that uses the network; the app itself works offline.
 
 ### Other commands
 

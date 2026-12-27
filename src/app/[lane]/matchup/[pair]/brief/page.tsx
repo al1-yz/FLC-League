@@ -64,6 +64,9 @@ export default async function BriefPage({
           <Link href={full} className="glass-pill">
             Full analysis →
           </Link>
+          <Link href={`/${lane}/matchup/${pair}/games?as=${you.id}`} className="glass-pill">
+            Games →
+          </Link>
         </div>
         {brief.verdict?.notes && <p className="reveal mt-4 max-w-2xl text-lg italic text-ink-muted">“{brief.verdict.notes}”</p>}
 

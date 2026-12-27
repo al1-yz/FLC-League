@@ -1,0 +1,50 @@
+import { rmSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+import { lanesOf, readLane } from "../../src/games/sheet";
+import { openStore } from "../../src/games/store";
+import { buildMatch, buildTimeline } from "../games/build";
+
+const CONTENT = "tests/e2e/fixtures/content";
+const clean = () => rmSync(`${CONTENT}/games`, { recursive: true, force: true });
+
+test.beforeEach(clean);
+test.afterEach(clean);
+
+function collect() {
+  const store = openStore(CONTENT);
+  const add = (id: string, server: "br" | "kr", lead: object, lp: number) => {
+    const match = buildMatch({ id, mid: ["Syndra", "Orianna"] });
+    store.addRanked({ matchId: id, patch: "16.24", server }, [{ game: readLane(match, lanesOf(match)[0], buildTimeline(30, lead)), rank: { tier: "CHALLENGER", lp, champion: "syndra", exact: true } }], []);
+  };
+  add("BR1_1", "br", { gold: 300, cs: 4 }, 900);
+  add("KR_1", "kr", { gold: 100, cs: 2 }, 1800);
+  add("BR1_2", "br", { gold: 2400, cs: 20 }, 800);
+  add("KR_2", "kr", { gold: 1000, cs: 44 }, 700);
+  store.saveRun(new Date("2026-12-27T10:00:00Z"), new Date("2026-12-27T11:00:00Z"), { lanes: 4 });
+  store.close();
+}
+
+test("the Games page explains itself before anything was collected", async ({ page }) => {
+  await page.goto("/mid/matchup/orianna--syndra?as=orianna");
+  await page.getByRole("link", { name: "Games →" }).click();
+  await expect(page.getByRole("region", { name: "Challenger games" })).toContainText("Nothing has been collected yet. Run npm run games:collect");
+});
+
+test("Challenger games come by LP, and stomps by any gap, server and side", async ({ page }) => {
+  collect();
+  await page.goto("/mid/matchup/orianna--syndra/games?as=orianna");
+  const rows = page.locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("1,800 LP · Syndra");
+  await expect(rows.first()).toContainText("−100");
+
+  await page.getByRole("link", { name: "Stomps 2" }).click();
+  await expect(rows.first()).toContainText("−2,400");
+  await page.getByRole("group", { name: "Biggest gap in" }).getByRole("link", { name: "CS" }).click();
+  await expect(rows.first()).toContainText("−44");
+  await page.getByRole("group", { name: "Server" }).getByRole("link", { name: "Brazil" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("−2,400");
+  await page.getByRole("link", { name: "Orianna crushed" }).click();
+  await expect(page.getByText("No collected game matches these filters.")).toBeVisible();
+});

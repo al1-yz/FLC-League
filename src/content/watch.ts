@@ -17,7 +17,7 @@ export function onContentChange(dir: string, listener: Listener): { ready: Promi
     void state.__flcWatcher?.watcher.close();
     const listeners = new Set<Listener>();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const watcher = watch(dir, { ignoreInitial: true, ignored: (path) => path.includes("/.git") });
+    const watcher = watch(dir, { ignoreInitial: true, ignored: (path) => /[\\/](\.git|games)([\\/]|$)/.test(path.slice(dir.length)) });
     watcher.on("all", () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
