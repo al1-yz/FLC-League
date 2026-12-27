@@ -83,3 +83,31 @@ test("a pro game opens as a sheet, and its note shows in the list", async ({ pag
   await page.getByRole("link", { name: "← All games" }).click();
   await expect(page.getByText("Took level 2 first.")).toBeVisible();
 });
+
+test("statistics appear from 100 games on, on every page that shows them, and own games stay out", async ({ page }) => {
+  const store = openStore(CONTENT);
+  for (let i = 0; i < 120; i++) {
+    const match = buildMatch({ id: `BR1_${i}`, mid: ["Syndra", "Orianna"], blueWins: i % 2 === 0 });
+    const game = readLane(match, lanesOf(match)[0], buildTimeline(30, { gold: 250 }));
+    const about = { matchId: `BR1_${i}`, patch: "16.24", server: "br" as const };
+    if (i < 100) store.addRanked(about, [{ game, rank: { tier: "EMERALD", exact: false } }], []);
+    else store.addOwn(about, { game, side: 0 });
+  }
+  store.saveRun(new Date("2026-12-27T10:00:00Z"), new Date("2026-12-27T11:00:00Z"), { lanes: 120 });
+  store.close();
+
+  await page.goto("/mid/orianna");
+  await expect(page.getByRole("row", { name: /vs Syndra/ })).toContainText("3 / 5");
+  await expect(page.getByRole("row", { name: /vs Syndra/ })).toContainText("50.0% of 100 games");
+
+  await page.goto("/mid/matchup/orianna--syndra?as=orianna");
+  await expect(page.locator("#statistics")).toContainText("Orianna wins 50.0% · difficulty 3 / 5");
+  await page.getByRole("link", { name: "All statistics →" }).click();
+  await expect(page.getByRole("table", { name: "Average gap at 15 minutes" }).getByRole("row", { name: /Gold/ })).toContainText("−250");
+  await page.getByRole("group", { name: "Rank" }).getByRole("link", { name: "Diamond" }).click();
+  await expect(page.getByRole("region", { name: "Statistics" })).toContainText("insufficient data (0 games)");
+
+  await page.getByRole("link", { name: "Yours 20" }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(20);
+  await expect(page.locator("tbody tr").first()).toContainText("you played Orianna");
+});

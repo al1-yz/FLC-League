@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { loadKnowledgeBase, type Lane } from "@/content";
 import { contentDir } from "@/content/config";
+import { openGames } from "@/games";
 import { EtherealScene } from "@/ui/EtherealScene";
 import { LaneGlyph } from "@/ui/LaneGlyph";
 import { MatchupSearch } from "@/ui/MatchupSearch";
@@ -57,7 +58,7 @@ export default async function ChampionPage({ params }: { params: Promise<{ lane:
           </div>
           {matchups.length ? (
             <div className="mt-6">
-              <MatchupViews matchups={matchups} focus={profile} />
+              <MatchupViews matchups={matchups} focus={profile} difficulties={openGames(contentDir()).difficulties(champion, lane as Lane)} />
             </div>
           ) : (
             <p className="mt-6 text-sm italic text-ink-faint">No matchups studied yet. Search for an opponent to start one.</p>

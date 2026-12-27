@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { ChampionView, MatchupSummary } from "@/content";
-import { MatchupTable } from "./MatchupTable";
+import type { OpponentDifficulty } from "@/games";
+import { MatchupTable, type Difficulties } from "./MatchupTable";
 
 type Signal = "verdict" | "statistical";
 
 /** Table (default) or radial graph of a Focus Champion's Matchups (FR-029, FR-030). */
-export function MatchupViews({ matchups, focus }: { matchups: MatchupSummary[]; focus: ChampionView }) {
+export function MatchupViews({ matchups, focus, difficulties }: { matchups: MatchupSummary[]; focus: ChampionView; difficulties: Difficulties }) {
   const [view, setView] = useState<"table" | "graph">("table");
   const [signal, setSignal] = useState<Signal>("verdict");
   return (
@@ -29,19 +30,20 @@ export function MatchupViews({ matchups, focus }: { matchups: MatchupSummary[]; 
           </label>
         )}
       </div>
-      {view === "table" ? <MatchupTable matchups={matchups} focus={focus.id} /> : <RadialGraph matchups={matchups} focus={focus} signal={signal} />}
+      {view === "table" ? <MatchupTable matchups={matchups} focus={focus.id} difficulties={difficulties} /> : <RadialGraph matchups={matchups} focus={focus} signal={signal} difficulties={difficulties} />}
     </div>
   );
 }
 
 /** Blush for hard, lavender for easy, neutral when the signal is missing. Never a blend of signals. */
-function colour(m: MatchupSummary, signal: Signal): string {
-  const value = signal === "verdict" ? m.verdict : undefined; // statistical difficulty arrives with feature 002
+const statistical = (d?: OpponentDifficulty) => (d && "difficulty" in d ? d.difficulty : undefined);
+
+function colour(value?: number): string {
   if (value === undefined) return "rgb(166 157 151 / 0.6)";
   return ["#b8b3ca", "#c9bdc8", "#d8c2bd", "#e2bbac", "#e5b8a8"][value - 1];
 }
 
-function RadialGraph({ matchups, focus, signal }: { matchups: MatchupSummary[]; focus: ChampionView; signal: Signal }) {
+function RadialGraph({ matchups, focus, signal, difficulties }: { matchups: MatchupSummary[]; focus: ChampionView; signal: Signal; difficulties: Difficulties }) {
   const size = 520;
   const c = size / 2;
   const r = 190;
@@ -60,7 +62,8 @@ function RadialGraph({ matchups, focus, signal }: { matchups: MatchupSummary[]; 
         const angle = (i / Math.max(matchups.length, 1)) * Math.PI * 2 - Math.PI / 2;
         const x = c + Math.cos(angle) * r;
         const y = c + Math.sin(angle) * r;
-        const tone = colour(m, signal);
+        const value = signal === "verdict" ? m.verdict : statistical(difficulties[m.opponent.id]);
+        const tone = colour(value);
         return (
           <g key={m.key}>
             <path d={`M ${c} ${c} Q ${c + Math.cos(angle + 0.3) * r * 0.5} ${c + Math.sin(angle + 0.3) * r * 0.5} ${x} ${y}`} fill="none" stroke={tone} strokeOpacity="0.5" />
@@ -74,7 +77,7 @@ function RadialGraph({ matchups, focus, signal }: { matchups: MatchupSummary[]; 
                 )}
                 <text textAnchor="middle" y="44" fontSize="14" fill="#f2eeea">{m.opponent.name}</text>
                 <text textAnchor="middle" y="60" fontSize="12.5" fill={tone}>
-                  {signal === "verdict" ? (m.verdict ? `${m.verdict} / 5` : "no verdict") : "n/a"}
+                  {value ? `${value} / 5` : signal === "verdict" ? "no verdict" : "too few games"}
                 </text>
               </g>
             </Link>

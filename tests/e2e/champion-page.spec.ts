@@ -61,7 +61,7 @@ test("the radial graph colours Opponents by one signal and opens their Matchups"
   await expect(graph).toContainText("no verdict");
 
   await page.getByLabel("Colour by").selectOption("statistical");
-  await expect(graph).toContainText("n/a");
+  await expect(graph).toContainText("too few games");
 
   await graph.getByRole("link", { name: "vs Zed" }).click();
   await expect(page).toHaveURL(/\/mid\/matchup\/akali--zed\?as=akali/);

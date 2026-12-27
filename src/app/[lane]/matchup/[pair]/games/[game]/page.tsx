@@ -30,7 +30,7 @@ export default async function GamePage({ params, searchParams }: { params: Promi
   const { pro } = game;
 
   const facts = [
-    pro ? pro.tournament : [SERVERS.find((s) => s.id === game.server)?.name, game.tier && `${game.exactTier ? "" : "~ "}${TIERS[game.tier]}`, game.lp !== undefined && `${game.lp.toLocaleString("en-US")} LP`].filter(Boolean).join(" · "),
+    pro ? pro.tournament : game.playedAs ? `Your game as ${kb.champion(game.playedAs).name}` : [SERVERS.find((s) => s.id === game.server)?.name, game.tier && `${game.exactTier ? "" : "~ "}${TIERS[game.tier]}`, game.lp !== undefined && `${game.lp.toLocaleString("en-US")} LP`].filter(Boolean).join(" · "),
     `Patch ${game.patch}`,
     game.date,
     `${game.minutes} minutes`,
@@ -42,7 +42,7 @@ export default async function GamePage({ params, searchParams }: { params: Promi
       <EtherealScene image={you.splash} opponent={opponent.splash} focus="75% 22%" />
       <div className="legible mx-auto max-w-7xl px-10 pt-14 pb-24">
         <h1 className="reveal text-4xl font-light uppercase tracking-[0.2em] text-ink md:text-5xl">
-          {you.name} <span className="text-[rgb(var(--tint-1))]">vs</span> {opponent.name}
+          {you.name} <span className="text-blush-400">vs</span> {opponent.name}
         </h1>
         {pro && (
           <p className="reveal mt-3 text-xl text-ink">

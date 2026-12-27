@@ -37,6 +37,8 @@ export async function collectRanked(options: {
   currentPatch: string;
   /** Games with a user note, never deleted. */
   noted?: { game: string; lane: Lane }[];
+  /** The user's own identifier: their games are collected apart and never counted (I20). */
+  own?: string;
   now?: Date;
   onProgress?: (summary: RunSummary) => void;
 }): Promise<RunSummary> {
@@ -46,7 +48,7 @@ export async function collectRanked(options: {
 
   async function readMatch(server: Server, id: string, foundThrough: Tier, ranks: Map<string, { tier: Tier; lp: number }>) {
     const match = await source.match(server, id);
-    if (!match) return;
+    if (!match || (options.own && match.info.participants.some((p) => p.puuid === options.own))) return;
     const patch = patchOf(match);
     const meetings = isRemake(match) || patchesAgo(patch, currentPatch) > PATCHES_KEPT ? [] : lanesOf(match);
     const studied = meetings.filter((m) => m.champions.some((c) => focus[m.lane].includes(c)));

@@ -30,4 +30,22 @@ export const SERVERS = [
 export type Server = (typeof SERVERS)[number]["id"];
 
 export type Tier = "CHALLENGER" | "GRANDMASTER" | "MASTER" | "DIAMOND" | "EMERALD";
+
+/** The rank filters of statistics (FR-030). */
+export const TIER_GROUPS = [
+  { id: "emerald", name: "Emerald", tiers: ["EMERALD"] },
+  { id: "diamond", name: "Diamond", tiers: ["DIAMOND"] },
+  { id: "master", name: "Master+", tiers: ["MASTER", "GRANDMASTER", "CHALLENGER"] },
+] as const satisfies { id: string; name: string; tiers: Tier[] }[];
+export type TierGroup = (typeof TIER_GROUPS)[number]["id"];
+
+/** Below this many games a figure is "insufficient data", never a number (I8). */
+export const MINIMUM_GAMES = 100;
+/** Patches combined at most, when the newest one alone has too few games (D3.10). */
+export const PATCHES_POOLED = 3;
+
+export type Difficulty = 1 | 2 | 3 | 4 | 5;
+/** Statistical Difficulty from a win rate between 0 and 1 (D28.14). */
+export const difficultyOf = (winRate: number): Difficulty => (winRate >= 0.53 ? 1 : winRate >= 0.51 ? 2 : winRate >= 0.49 ? 3 : winRate >= 0.47 ? 4 : 5);
+
 export type FocusChampions = Record<Lane, string[]>;

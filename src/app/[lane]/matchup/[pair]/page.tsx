@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { InsightView, QuestionView, ReferenceView, SectionView } from "@/content";
 import { loadKnowledgeBase } from "@/content";
 import { contentDir } from "@/content/config";
+import { openGames } from "@/games";
+import { OwnStatistics } from "@/ui/Statistics";
 import { DetailCircle, LaneSection, PhaseStack } from "@/ui/Blueprint";
 import { EtherealScene } from "@/ui/EtherealScene";
 import { VerdictPanel } from "@/ui/VerdictPanel";
@@ -200,15 +202,9 @@ export default async function MatchupPage({
         </p>
 
         <div className="mt-12 flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <p className="text-[0.82rem] uppercase tracking-[0.3em] text-ink-faint">Own statistics</p>
-            <p className="mt-3 text-lg text-ink">Not available</p>
-            <p className="mt-1 max-w-xl text-sm text-ink-muted">
-              Own statistics from the Riot API arrive with feature 002. A design prototype with sample data is ready for review.
-            </p>
-          </div>
-          <Link href={`/prototype/stats?lane=${view.lane}&champion=${you.id}`} className="glass-pill">
-            Open the statistics prototype →
+          <OwnStatistics statistics={openGames(contentDir()).statistics(view.key, you.id)} you={you.name} />
+          <Link href={`/${view.lane}/matchup/${pair}/games?as=${you.id}&list=statistics`} className="glass-pill">
+            All statistics →
           </Link>
         </div>
       </section>

@@ -51,13 +51,6 @@ test("user studies a Matchup as an analysis sheet with credited coach notes", as
   await expect(page.getByRole("contentinfo")).toContainText("isn't endorsed by Riot Games");
 });
 
-test("the statistics prototype is clearly marked as sample data", async ({ page }) => {
-  await page.goto("/prototype/stats?champion=orianna");
-
-  await expect(page.getByText("Prototype · sample data only")).toBeVisible();
-  await expect(page.getByRole("img", { name: "Influence map of opponents" })).toBeVisible();
-});
-
 test("content problems are listed on the validation report and flagged in the top bar", async ({ page }) => {
   await page.goto("/");
 

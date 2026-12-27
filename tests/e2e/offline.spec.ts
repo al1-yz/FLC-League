@@ -12,7 +12,7 @@ const PAGES = [
   "/concepts",
   "/concepts/wave-management",
   "/validation",
-  "/prototype/stats?lane=mid&champion=orianna",
+  "/mid/matchup/akali--zed/games?as=akali&list=statistics",
 ];
 
 // Antivirus web protection injects its own script into every page it sees, on machines that run it.

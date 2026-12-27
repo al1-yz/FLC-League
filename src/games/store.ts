@@ -28,6 +28,7 @@ const SCHEMA = `
     match_id TEXT, lane TEXT, player_a TEXT NOT NULL, player_b TEXT NOT NULL, team_a TEXT, team_b TEXT,
     tournament TEXT NOT NULL, page_url TEXT NOT NULL, video_url TEXT, PRIMARY KEY (match_id, lane)
   ) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS own (match_id TEXT PRIMARY KEY, lane TEXT, side INTEGER) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS cursor (server TEXT, bracket TEXT, page INTEGER NOT NULL, position INTEGER NOT NULL, PRIMARY KEY (server, bracket)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS run (started_at TEXT PRIMARY KEY, ended_at TEXT NOT NULL, summary TEXT NOT NULL) WITHOUT ROWID;
 `;
@@ -99,6 +100,27 @@ export function openStore(contentDir: string) {
         }
         for (const { meeting, winner, tier } of results)
           statements.result.run(match.matchId, meeting.lane, ...meeting.champions, match.patch, match.server, tier, winner);
+      });
+    },
+
+    hasOwn: (matchId: string) => Boolean(db.prepare("SELECT 1 FROM own WHERE match_id = ?").get(matchId)),
+
+    /**
+     * Marks a match as the user's own and keeps their Lane, if any. Whatever was stored about it as a
+     * normal game goes away, because own games are never counted (I20). `side` is the champion they played.
+     */
+    addOwn(match: { matchId: string; patch: string; server: Server }, mine?: { game: LaneGame; side: 0 | 1 }) {
+      transaction(() => {
+        statements.see.run(match.matchId, match.patch);
+        for (const table of ["game", "sheet", "lane_result"]) db.prepare(`DELETE FROM ${table} WHERE match_id = ?`).run(match.matchId);
+        db.prepare("INSERT OR REPLACE INTO own VALUES (?, ?, ?)").run(match.matchId, mine?.game.lane ?? null, mine?.side ?? null);
+        if (!mine) return;
+        const { game: g } = mine;
+        statements.game.run(
+          g.matchId, g.lane, ...g.champions, "own", match.server, g.patch, g.date, g.minutes, g.winner,
+          g.gaps?.gold ?? null, g.gaps?.cs ?? null, g.gaps?.xp ?? null, g.gaps?.minute ?? null, null, null, null, null,
+        );
+        if (g.sheet) statements.sheet.run(g.matchId, g.lane, packSheet(g.sheet));
       });
     },
 

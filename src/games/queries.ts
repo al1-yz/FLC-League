@@ -3,6 +3,7 @@ import type { Lane, MatchupKey } from "../content/domain.ts";
 import { GAP_MINUTE, STOMP_LIMITS, type Gaps, type Server, type Tier } from "./rules.ts";
 import type { GameSheet } from "./sheet.ts";
 import { openForReading, unpackSheet } from "./store.ts";
+import { matchupStatistics, opponentDifficulty, sortPatches, type MatchupStatistics, type OpponentDifficulty, type StatisticsFilter } from "./statistics.ts";
 
 export type GameOrder = keyof Gaps;
 /** `ahead`: the champion being viewed led in the gap that made the game a Stomp. */
@@ -15,12 +16,15 @@ export type GameRow = {
   patch: string;
   server: Server;
   won: boolean;
-  gaps: Gaps;
+  /** Missing when Riot had no minute-by-minute data. */
+  gaps?: Gaps;
   /** The minute the gaps were taken at, when the game ended before 15. */
   minute?: number;
   /** Which limits made it a Stomp. */
   passed: (keyof Gaps)[];
-  tier: Tier;
+  /** The champion the user played, when this is their own game; those carry no rank. */
+  playedAs?: string;
+  tier?: Tier;
   /** False when the rank is that of the player the game was found through. */
   exactTier: boolean;
   lp?: number;
@@ -65,6 +69,7 @@ export type GameDetail = {
   server?: Server;
   tier?: Tier;
   exactTier: boolean;
+  playedAs?: string;
   lp?: number;
   lpOf?: string;
   pro?: Pick<ProRow, "players" | "teams" | "tournament" | "pageUrl" | "videoUrl">;
@@ -80,7 +85,9 @@ const DECIDING = `CASE WHEN abs(gold) >= ${STOMP_LIMITS.gold} THEN gold WHEN abs
 
 type StoredGame = {
   match_id: string; a: string; date: string; patch: string; server: Server; winner: 0 | 1;
-  gold: number; cs: number; xp: number; gap_minute: number; tier: Tier; lp: number | null; lp_of: string | null; tier_exact: number;
+  gold: number; cs: number; xp: number; gap_minute: number; tier: Tier | null; lp: number | null; lp_of: string | null; tier_exact: number | null;
+  /** Which side the user played, in their own games. */
+  mine: 0 | 1 | null;
 };
 
 type StoredPro = { player_a: string; player_b: string; team_a: string; team_b: string; tournament: string; page_url: string; video_url: string | null };
@@ -104,6 +111,8 @@ const turnSheet = (s: GameSheet, side: Side): GameSheet =>
         bought: first(s.bought, 1), sold: first(s.sold, 1), skills: first(s.skills, 1), kills: s.kills, runes: first(s.runes, 1), spells: first(s.spells, 1),
       };
 
+const newestPatch = (db: DatabaseSync) => sortPatches((db.prepare("SELECT DISTINCT patch FROM game WHERE kind = 'solo'").all() as { patch: string }[]).map((p) => p.patch))[0] ?? "0.0";
+
 /** Answers questions about collected games. Everything is empty until something was collected. */
 export function openGames(contentDir: string) {
   function read<T>(empty: T, query: (db: DatabaseSync) => T): T {
@@ -125,7 +134,7 @@ export function openGames(contentDir: string) {
     const values = [lane, a, b, ...(server ? [server] : [])];
     return read({ total: 0, games: [] }, (db) => {
       const { total } = db.prepare(`SELECT count(*) total FROM game WHERE ${filter}`).get(...values) as { total: number };
-      const games = db.prepare(`SELECT * FROM game WHERE ${filter} ORDER BY ${order}, date DESC, match_id LIMIT ${LIST_SIZE}`).all(...values) as StoredGame[];
+      const games = db.prepare(`SELECT game.*, own.side mine FROM game LEFT JOIN own ON own.match_id = game.match_id AND own.lane = game.lane WHERE ${filter.replaceAll("lane = ?", "game.lane = ?")} ORDER BY ${order}, date DESC, game.match_id LIMIT ${LIST_SIZE}`).all(...values) as StoredGame[];
       return {
         total,
         games: games.map((g) => ({
@@ -134,10 +143,11 @@ export function openGames(contentDir: string) {
           patch: g.patch,
           server: g.server,
           won: (g.winner === 0) === (perspective === a),
-          gaps: { gold: g.gold * sign, cs: g.cs * sign, xp: g.xp * sign },
-          ...(g.gap_minute < GAP_MINUTE && { minute: g.gap_minute }),
+          ...(g.gold !== null && { gaps: { gold: g.gold * sign, cs: g.cs * sign, xp: g.xp * sign } }),
+          ...(g.gold !== null && g.gap_minute < GAP_MINUTE && { minute: g.gap_minute }),
           passed: GAPS.filter((k) => Math.abs(g[k]) >= STOMP_LIMITS[k]),
-          tier: g.tier,
+          ...(g.mine !== null && { playedAs: [a, b][g.mine] }),
+          ...(g.tier && { tier: g.tier }),
           exactTier: Boolean(g.tier_exact),
           ...(g.lp !== null && { lp: g.lp }),
           ...(g.lp_of !== null && { lpOf: g.lp_of }),
@@ -154,6 +164,9 @@ export function openGames(contentDir: string) {
     /** Games where one laner got crushed, biggest gap first (FR-018). */
     stomps: (matchup: MatchupKey, perspective: string, { server, order = "gold", lane }: { server?: Server; order?: GameOrder; lane?: LaneFilter } = {}) =>
       list(matchup, perspective, `kind IN ('solo', 'own') AND ${IS_STOMP}${lane ? ` AND (${DECIDING}) * :sign ${lane === "ahead" ? ">" : "<"} 0` : ""}`, `abs(${order}) DESC`, server),
+
+    /** The user's own games, newest first, at any rank (FR-020). */
+    yours: (matchup: MatchupKey, perspective: string) => list(matchup, perspective, "kind = 'own'", "date DESC"),
 
     /** Pro games since a day, reference players first (FR-016). */
     pro(matchup: MatchupKey, perspective: string, { groups, since }: { groups: string[][]; since: string }): ProList {
@@ -191,7 +204,7 @@ export function openGames(contentDir: string) {
 
     game(id: string, lane: Lane, perspective: string): GameDetail | undefined {
       return read<GameDetail | undefined>(undefined, (db) => {
-        const g = db.prepare("SELECT * FROM game LEFT JOIN pro USING (match_id, lane) WHERE match_id = ? AND lane = ?").get(id, lane) as (StoredGame & { b: string; minutes: number } & Partial<StoredPro>) | undefined;
+        const g = db.prepare("SELECT game.*, pro.*, own.side mine FROM game LEFT JOIN pro USING (match_id, lane) LEFT JOIN own ON own.match_id = game.match_id AND own.lane = game.lane WHERE game.match_id = ? AND game.lane = ?").get(id, lane) as (StoredGame & { b: string; minutes: number } & Partial<StoredPro>) | undefined;
         if (!g || (perspective !== g.a && perspective !== g.b)) return undefined;
         const side = perspective === g.a ? 0 : 1;
         const stored = db.prepare("SELECT data FROM sheet WHERE match_id = ? AND lane = ?").get(id, lane) as { data: Uint8Array } | undefined;
@@ -206,9 +219,43 @@ export function openGames(contentDir: string) {
           exactTier: Boolean(g.tier_exact),
           ...(g.lp !== null && { lp: g.lp }),
           ...(g.lp_of !== null && { lpOf: g.lp_of }),
+          ...(g.mine !== null && { playedAs: [g.a, g.b][g.mine] }),
           ...(g.player_a && { pro: proOf(g as StoredPro, side) }),
           ...(stored && { sheet: turnSheet(unpackSheet(stored.data), side) }),
         };
+      });
+    },
+
+    /** Our own figures of a Matchup, from solo queue games only (FR-027), and the Patches that can be asked for. */
+    statistics(matchup: MatchupKey, perspective: string, filter: StatisticsFilter = {}): MatchupStatistics & { available: string[] } {
+      const [lane, pair] = matchup.split("/");
+      const [a, b] = pair.split("--");
+      const side = perspective === a ? 0 : 1;
+      return read({ ...matchupStatistics([], "0.0"), available: [] }, (db) => {
+        const rows = db.prepare("SELECT patch, server, tier, minutes, winner, gold, cs, xp, gap_minute FROM game WHERE kind = 'solo' AND lane = ? AND a = ? AND b = ?").all(lane, a, b) as (StoredGame & { minutes: number })[];
+        const games = rows.map((g) => ({
+          patch: g.patch,
+          server: g.server,
+          tier: g.tier!,
+          minutes: g.minutes,
+          won: g.winner === side,
+          ...(g.gold !== null && { gaps: turn({ gold: g.gold, cs: g.cs, xp: g.xp }, side), gapMinute: g.gap_minute }),
+        }));
+        return { ...matchupStatistics(games, newestPatch(db), filter), available: sortPatches(games.map((g) => g.patch)) };
+      });
+    },
+
+    /** Statistical Difficulty against every Opponent met, by Opponent id (FR-032). */
+    difficulties(champion: string, lane: Lane): Record<string, OpponentDifficulty> {
+      return read({}, (db) => {
+        const rows = db
+          .prepare(
+            `SELECT CASE WHEN a = :me THEN b ELSE a END opponent, patch, count(*) games, sum((winner = 0) = (a = :me)) wins
+             FROM game WHERE kind = 'solo' AND lane = :lane AND (a = :me OR b = :me) GROUP BY opponent, patch`,
+          )
+          .all({ me: champion, lane }) as { opponent: string; patch: string; games: number; wins: number }[];
+        const newest = newestPatch(db);
+        return Object.fromEntries([...Map.groupBy(rows, (r) => r.opponent)].map(([opponent, perPatch]) => [opponent, opponentDifficulty(perPatch, newest)]));
       });
     },
 

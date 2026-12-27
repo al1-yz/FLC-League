@@ -24,8 +24,8 @@ It runs locally in the browser. Nothing is hosted, and the running app makes no 
 - **Opponents and Archetypes.** What a champion is like in general, and principles that hold between
   kinds of champion.
 - **Statistics.** Hand-recorded third-party references, each shown on its own, with "insufficient
-  data" below 100 games. Collected games are listed per matchup; our own
-  statistics from them are being built.
+  data" below 100 games. Win rate, gaps at 15 minutes, win rate by game
+  length and a 1–5 difficulty are worked out from the ranked games it collects.
 
 ## Why it is built this way
 
@@ -73,6 +73,8 @@ npm run catalog:refresh
 
 To collect ranked games and pro games (from Leaguepedia), add a personal Riot key to `.env.local` as `RIOT_API_KEY` and run the
 command below. It stops after an hour, or whenever you press Ctrl+C, and continues from there next time.
+With `RIOT_ID="Name#TAG"` there too, it also reads your own ranked games. They are listed apart and
+never count in the statistics.
 Pro games alone, which need no key: `npm run games:collect -- --only pro`.
 
 ```bash

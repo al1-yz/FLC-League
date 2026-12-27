@@ -4,8 +4,12 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Nothing under 100 games; Patches pooled and labelled
-- [ ] Filters by rank, Patch and server
-- [ ] The sample-data prototype is removed
+- [x] Nothing under 100 games; Patches pooled and labelled
+- [x] Filters by rank, Patch and server
+- [x] The sample-data prototype is removed
+
+## Comments
+
+Done 2026-12-27. `src/games/statistics.ts`, `src/ui/Statistics.tsx`, `tests/games/statistics.test.ts`. The full figures are the Statistics tab of the Games page; the Matchup page shows only win rate and difficulty, to stay short (D28.10). A win rate also shows its 95% margin.

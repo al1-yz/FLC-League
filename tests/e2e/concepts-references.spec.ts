@@ -29,7 +29,7 @@ test("an empty General Concept shows a gap marker", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Coach notes" })).toContainText("Awaiting coach notes.");
 });
 
-test("the Statistics Section shows each Third-party Reference on its own, and says own statistics are not available", async ({ page }) => {
+test("the Statistics Section shows each Third-party Reference on its own, and own statistics say when there are too few games", async ({ page }) => {
   await page.goto("/mid/matchup/akali--zed?as=akali");
   const references = page.getByRole("list", { name: "Third-party references" }).getByRole("listitem");
   await expect(references).toHaveCount(2);
@@ -42,7 +42,7 @@ test("the Statistics Section shows each Third-party Reference on its own, and sa
   await expect(references.nth(1)).toContainText("insufficient data (37 games)");
   await expect(references.nth(1)).not.toContainText("62.1");
 
-  await expect(page.locator("#statistics")).toContainText("Not available");
+  await expect(page.locator("#statistics")).toContainText("insufficient data (0 games)");
 });
 
 test("every top bar item is a link, and a whole Matchup row opens the Matchup", async ({ page }) => {
