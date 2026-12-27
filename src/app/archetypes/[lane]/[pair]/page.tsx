@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadKnowledgeBase, type ArchetypeMatchupView } from "@/content";
 import { contentDir } from "@/content/config";
+import { openGames } from "@/games";
 import { EtherealScene } from "@/ui/EtherealScene";
 import { CoachNotes } from "@/ui/CoachNote";
 
@@ -18,6 +19,8 @@ export default async function ArchetypeMatchupPage({ params }: { params: Promise
     notFound();
   }
   const [a, b] = view.archetypes;
+  const [ours, theirs] = view.archetypes.map((x) => x.champions.map((c) => c.id));
+  const figure = openGames(contentDir()).winRateBetween(view.lane, ours, theirs);
 
   return (
     <div className="legible relative">
@@ -55,7 +58,16 @@ export default async function ArchetypeMatchupPage({ params }: { params: Promise
             ))}
             <section aria-labelledby="computed-title">
               <h2 id="computed-title" className="sheet__title">Computed figures</h2>
-              <p className="text-sm text-ink-faint">Not yet available — they arrive with the statistics collector (feature 002).</p>
+              {"winRate" in figure ? (
+                <>
+                  <p className="text-3xl font-light tabular-nums text-ink">{(figure.winRate * 100).toFixed(1)}%</p>
+                  <p className="mt-1 text-sm text-ink-muted">{a.name} wins against {b.name}</p>
+                  <p className="mt-1 text-xs text-ink-faint">{figure.games.toLocaleString("en-US")} games · Emerald and above · Patch {figure.patches}</p>
+                </>
+              ) : (
+                <p className="text-sm italic text-ink-muted">insufficient data ({figure.games} games)</p>
+              )}
+              <p className="mt-3 text-xs text-ink-faint">Counts every collected game between the champions listed here, by their primary Archetype.</p>
             </section>
             <section aria-labelledby="related-title">
               <h2 id="related-title" className="sheet__title">Your matchups between them</h2>

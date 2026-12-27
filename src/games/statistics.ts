@@ -67,14 +67,21 @@ export function matchupStatistics(all: CountedGame[], newest: string, { tier, pa
   };
 }
 
-/** What the table and the radial graph show about one Opponent. */
-export type OpponentDifficulty = { difficulty: Difficulty; winRate: number; games: number; patches: string } | { insufficient: true; games: number };
+/** A win rate over combined Patches. */
+export type WinRate = { winRate: number; games: number; patches: string } | { insufficient: true; games: number };
 
-export function opponentDifficulty(perPatch: { patch: string; games: number; wins: number }[], newest: string): OpponentDifficulty {
+export function pooledWinRate(perPatch: { patch: string; games: number; wins: number }[], newest: string): WinRate {
   const patches = pool(new Map(perPatch.map((p) => [p.patch, p.games])), newest);
   const counted = perPatch.filter((p) => patches.includes(p.patch));
   const games = counted.reduce((sum, p) => sum + p.games, 0);
   if (games < MINIMUM_GAMES) return { insufficient: true, games };
-  const winRate = counted.reduce((sum, p) => sum + p.wins, 0) / games;
-  return { difficulty: difficultyOf(winRate), winRate, games, patches: patchRange(patches) };
+  return { winRate: counted.reduce((sum, p) => sum + p.wins, 0) / games, games, patches: patchRange(patches) };
+}
+
+/** What the table and the radial graph show about one Opponent. */
+export type OpponentDifficulty = { difficulty: Difficulty; winRate: number; games: number; patches: string } | { insufficient: true; games: number };
+
+export function opponentDifficulty(perPatch: { patch: string; games: number; wins: number }[], newest: string): OpponentDifficulty {
+  const found = pooledWinRate(perPatch, newest);
+  return "winRate" in found ? { difficulty: difficultyOf(found.winRate), ...found } : found;
 }

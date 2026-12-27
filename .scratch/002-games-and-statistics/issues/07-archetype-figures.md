@@ -4,6 +4,10 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] By Primary Archetype, with the number of games
+- [x] By Primary Archetype, with the number of games
+
+## Comments
+
+Done 2026-12-27. `winRateBetween` in `src/games/queries.ts`, shown on the Archetype Matchup page. Same Patch pooling and 100-game minimum as the statistics.

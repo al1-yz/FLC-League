@@ -111,3 +111,51 @@ test("statistics appear from 100 games on, on every page that shows them, and ow
   await expect(page.locator("tbody tr")).toHaveCount(20);
   await expect(page.locator("tbody tr").first()).toContainText("you played Orianna");
 });
+
+test("one of your games is compared with Chovy's, and the shorter line ends", async ({ page }) => {
+  const store = openStore(CONTENT);
+  const date = new Date().toISOString().slice(0, 10);
+  const level = (seconds: number, participantId: number) => [{ type: "LEVEL_UP", timestamp: seconds * 1000, participantId, level: 2 }];
+  const own = buildMatch({ id: "BR1_9", mid: ["Syndra", "Orianna"], date });
+  store.addOwn({ matchId: "BR1_9", patch: "16.24", server: "br" }, { game: readLane(own, lanesOf(own)[0], buildTimeline(30, { gold: 500 }, level(125, 8))), side: 0 });
+  const pro = buildMatch({ id: "LOLTMNT_2", mid: ["Orianna", "Syndra"], minutes: 20 });
+  store.addPro({
+    ...readLane(pro, lanesOf(pro)[0], buildTimeline(20, { gold: 700 }, level(95, 3))),
+    date,
+    pro: { players: ["Chovy", "Faker"], teams: ["Gen.G", "T1"], tournament: "LCK", pageUrl: "https://lol.fandom.com/wiki/LCK" },
+  });
+  store.close();
+
+  await page.goto("/mid/matchup/orianna--syndra/games/BR1_9?as=syndra");
+  await page.getByRole("link", { name: "Compare with a reference game" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Orianna vs Syndra");
+  await expect(page.getByText(/which you lost, next to Chovy, LCK/)).toBeVisible();
+  const row = (name: string) => page.getByRole("table", { name: "Timings and setup in both games" }).getByRole("row", { name });
+  await expect(row("Level 2").getByRole("cell")).toHaveText(["2:05", "1:35"]);
+  await expect(row("Gold ahead of the opponent at 15").getByRole("cell")).toHaveText(["−500", "+700"]);
+  const gold = page.getByRole("img", { name: "Gold per minute: You and Chovy, LCK" });
+  await expect(gold).toBeVisible();
+  await gold.hover({ position: { x: (await gold.boundingBox())!.width - 6, y: 40 } });
+  await expect(page.locator("figure").first()).toContainText("ended");
+});
+
+test("a pro game attached to a General Concept opens its sheet, and leads back", async ({ page }) => {
+  await page.goto("/concepts/recall-timing");
+  const games = page.getByRole("region", { name: "See it in a pro game" });
+  await expect(games).toContainText("Watch the wave before the first recall.");
+  await expect(games).toContainText("arrives with the next npm run games:collect");
+
+  const store = openStore(CONTENT);
+  const match = buildMatch({ id: "LOLTMNT01_7", mid: ["Syndra", "Orianna"], date: "2024-05-11" });
+  store.addPro({
+    ...readLane(match, lanesOf(match)[0], buildTimeline(30)),
+    date: "2024-05-11",
+    pro: { players: ["Chovy", "Creme"], teams: ["Gen.G", "TES"], tournament: "MSI 2024", pageUrl: "https://lol.fandom.com/wiki/MSI" },
+  });
+  store.close();
+  await page.reload();
+  await games.getByRole("link", { name: "Open the game sheet →" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Syndra vs Orianna");
+  await page.getByRole("link", { name: "← Recall Timing" }).click();
+  await expect(games).toBeVisible();
+});

@@ -14,9 +14,9 @@ import { saveGameNoteAction } from "../../actions";
 export const dynamic = "force-dynamic";
 
 /** One collected game, on its own page (D28.10, D28.11). */
-export default async function GamePage({ params, searchParams }: { params: Promise<{ lane: string; pair: string; game: string }>; searchParams: Promise<{ as?: string }> }) {
+export default async function GamePage({ params, searchParams }: { params: Promise<{ lane: string; pair: string; game: string }>; searchParams: Promise<{ as?: string; concept?: string }> }) {
   const { lane, pair, game: id } = await params;
-  const { as } = await searchParams;
+  const { as, concept: conceptId } = await searchParams;
   if (lane !== "mid" && lane !== "bot") notFound();
   const { kb } = loadKnowledgeBase(contentDir());
   const sides = pair.split("--");
@@ -28,6 +28,10 @@ export default async function GamePage({ params, searchParams }: { params: Promi
   const note = gameNotes(contentDir()).find((n) => n.game === id && n.lane === lane);
   const base = `/${lane}/matchup/${pair}/games`;
   const { pro } = game;
+  // A game attached to a General Concept can be of champions the user doesn't play: it has no list to go back to.
+  const concept = kb.concepts().find((c) => c.id === conceptId);
+  const studied = kb.focusChampions(lane).some((c) => sides.includes(c.id));
+  const from = concept ? `&concept=${concept.id}` : "";
 
   const facts = [
     pro ? pro.tournament : game.playedAs ? `Your game as ${kb.champion(game.playedAs).name}` : [SERVERS.find((s) => s.id === game.server)?.name, game.tier && `${game.exactTier ? "" : "~ "}${TIERS[game.tier]}`, game.lp !== undefined && `${game.lp.toLocaleString("en-US")} LP`].filter(Boolean).join(" · "),
@@ -51,8 +55,10 @@ export default async function GamePage({ params, searchParams }: { params: Promi
         )}
         <p className="reveal mt-3 text-ink-muted">{facts.join(" · ")}</p>
         <p className="reveal mt-6 flex flex-wrap gap-3">
-          <Link href={`${base}?as=${you.id}`} className="glass-pill">← All games</Link>
-          <Link href={`${base}/${id}?as=${opponent.id}`} className="glass-pill">See it as {opponent.name} ⇄</Link>
+          {concept && <Link href={`/concepts/${concept.id}`} className="glass-pill">← {concept.name}</Link>}
+          {studied && <Link href={`${base}?as=${you.id}`} className="glass-pill">← All games</Link>}
+          {game.playedAs && game.sheet && <Link href={`${base}/${id}/compare`} className="glass-pill">Compare with a reference game</Link>}
+          <Link href={`${base}/${id}?as=${opponent.id}${from}`} className="glass-pill">See it as {opponent.name} ⇄</Link>
           {pro?.videoUrl && <a href={pro.videoUrl} target="_blank" rel="noreferrer" className="glass-pill">Watch the game ↗</a>}
           {pro && <a href={pro.pageUrl} target="_blank" rel="noreferrer" className="glass-pill">Leaguepedia ↗</a>}
         </p>

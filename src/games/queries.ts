@@ -2,8 +2,9 @@ import type { DatabaseSync } from "node:sqlite";
 import type { Lane, MatchupKey } from "../content/domain.ts";
 import { GAP_MINUTE, STOMP_LIMITS, type Gaps, type Server, type Tier } from "./rules.ts";
 import type { GameSheet } from "./sheet.ts";
+import { proIdOf } from "./pro-id.ts";
 import { openForReading, unpackSheet } from "./store.ts";
-import { matchupStatistics, opponentDifficulty, sortPatches, type MatchupStatistics, type OpponentDifficulty, type StatisticsFilter } from "./statistics.ts";
+import { matchupStatistics, opponentDifficulty, pooledWinRate, sortPatches, type MatchupStatistics, type OpponentDifficulty, type StatisticsFilter, type WinRate } from "./statistics.ts";
 
 export type GameOrder = keyof Gaps;
 /** `ahead`: the champion being viewed led in the gap that made the game a Stomp. */
@@ -111,7 +112,7 @@ const turnSheet = (s: GameSheet, side: Side): GameSheet =>
         bought: first(s.bought, 1), sold: first(s.sold, 1), skills: first(s.skills, 1), kills: s.kills, runes: first(s.runes, 1), spells: first(s.spells, 1),
       };
 
-const newestPatch = (db: DatabaseSync) => sortPatches((db.prepare("SELECT DISTINCT patch FROM game WHERE kind = 'solo'").all() as { patch: string }[]).map((p) => p.patch))[0] ?? "0.0";
+const newestPatch = (db: DatabaseSync) => sortPatches((db.prepare("SELECT DISTINCT patch FROM game WHERE kind = 'solo' UNION SELECT DISTINCT patch FROM lane_result").all() as { patch: string }[]).map((p) => p.patch))[0] ?? "0.0";
 
 /** Answers questions about collected games. Everything is empty until something was collected. */
 export function openGames(contentDir: string) {
@@ -242,6 +243,33 @@ export function openGames(contentDir: string) {
           ...(g.gold !== null && { gaps: turn({ gold: g.gold, cs: g.cs, xp: g.xp }, side), gapMinute: g.gap_minute }),
         }));
         return { ...matchupStatistics(games, newestPatch(db), filter), available: sortPatches(games.map((g) => g.patch)) };
+      });
+    },
+
+    /** How often one group of champions beats another in a Lane, from every collected solo queue game (FR-033). */
+    winRateBetween(lane: Lane, mine: string[], theirs: string[]): WinRate {
+      if (!mine.length || !theirs.length) return { insufficient: true, games: 0 };
+      return read<WinRate>({ insufficient: true, games: 0 }, (db) => {
+        const marks = (list: string[]) => list.map(() => "?").join(",");
+        const rows = db
+          .prepare(
+            `SELECT patch, count(*) games, sum(won) wins FROM (
+               SELECT patch, winner = 0 won FROM lane_result WHERE lane = ? AND a IN (${marks(mine)}) AND b IN (${marks(theirs)})
+               UNION ALL SELECT patch, winner = 1 won FROM lane_result WHERE lane = ? AND b IN (${marks(mine)}) AND a IN (${marks(theirs)})
+             ) GROUP BY patch`,
+          )
+          .all(lane, ...mine, ...theirs, lane, ...mine, ...theirs) as { patch: string; games: number; wins: number }[];
+        return pooledWinRate(rows, newestPatch(db));
+      });
+    },
+
+    /** A pro game attached to a General Concept, once it was collected (FR-036). */
+    attached(game: string, lane: Lane): { id: string; champions: [string, string]; sheet: boolean; videoUrl?: string } | undefined {
+      return read<{ id: string; champions: [string, string]; sheet: boolean; videoUrl?: string } | undefined>(undefined, (db) => {
+        const g = db.prepare("SELECT a, b, gold IS NOT NULL sheet, video_url FROM game JOIN pro USING (match_id, lane) WHERE match_id = ? AND lane = ?").get(proIdOf(game), lane) as
+          | { a: string; b: string; sheet: number; video_url: string | null }
+          | undefined;
+        return g && { id: proIdOf(game), champions: [g.a, g.b], sheet: Boolean(g.sheet), ...(g.video_url && { videoUrl: g.video_url }) };
       });
     },
 

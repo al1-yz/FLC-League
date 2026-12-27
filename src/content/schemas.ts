@@ -142,6 +142,20 @@ export const conceptFile = z.object({
   conflicts: z.array(z.record(z.string(), z.unknown())).default([]),
   article: z.array(z.record(z.string(), z.unknown())).default([]),
   terms: z.array(z.record(z.string(), z.unknown())).default([]),
+  games: z.array(z.record(z.string(), z.unknown())).default([]),
+});
+
+/** A pro game that shows a General Concept (D28.8). `as` is the champion to look at. */
+export const attachedGame = z.object({
+  game: z.string().min(1),
+  lane: z.enum(["mid", "bot"]),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  title: z.string().min(1),
+  as: z.string().optional(),
+  source: z.string(),
+  link: z.string().optional(),
+  locator: z.string().optional(),
+  note: z.string().optional(),
 });
 
 /** One part of a General Concept article (D25.1): an optional heading and our own text, paragraphs split by a blank line. */

@@ -24,11 +24,11 @@ function details(id: string) {
   for (const p of match.info.participants) p.teamPosition = "";
   return { match, timeline: buildTimeline(30, { gold: 400 }) };
 }
-async function run(games: ListedProGame[], o: Partial<ProSource> & { maxDetails?: number } = {}) {
+async function run(games: ListedProGame[], o: Partial<ProSource> & { maxDetails?: number; attached?: { game: string; lane: "mid" | "bot" }[] } = {}) {
   const asked: string[] = [];
   const store = openStore(dir);
-  const source: ProSource = { games: async ({ champion }) => (champion.id === "orianna" ? games : []), details: async (id) => (asked.push(id), details(id)), ...o };
-  const summary = await collectPro({ source, store, focus: { mid: ["orianna"], bot: [] }, references: { mid: GROUPS, bot: [] }, championName: (id) => id, maxDetails: o.maxDetails ?? 10, now: new Date("2026-12-27") });
+  const source: ProSource = { games: async ({ champion }) => (champion.id === "orianna" ? games : []), find: async () => undefined, details: async (id) => (asked.push(id), details(id)), ...o };
+  const summary = await collectPro({ source, store, focus: { mid: ["orianna"], bot: [] }, references: { mid: GROUPS, bot: [] }, championName: (id) => id, maxDetails: o.maxDetails ?? 10, attached: o.attached, now: new Date("2026-12-27") });
   store.close();
   return { summary, asked };
 }
@@ -77,6 +77,20 @@ describe("Pro games", () => {
     expect(pro().total).toBe(0);
   });
 
+  it("attached to a General Concept are read first, once, at any age, and stay out of the Matchup's list", async () => {
+    const old = listed("LOLTMNT01_1", "Chovy", { date: "2023-05-01" });
+    const looked: string[] = [];
+    const o = { attached: [{ game: "LOLTMNT01_1", lane: "mid" as const }, { game: "Nowhere_1", lane: "mid" as const }], find: async (game: string) => (looked.push(game), game === "LOLTMNT01_1" ? old : undefined), maxDetails: 1 };
+    const { summary, asked } = await run([listed("b", "Chovy")], o);
+    expect(asked).toEqual(["LOLTMNT01_1"]);
+    expect(summary.problems).toEqual([expect.stringContaining('no mid game "Nowhere_1"')]);
+    expect(openGames(dir).attached("LOLTMNT01_1", "mid")).toEqual({ id: "LOLTMNT01_1", champions: ["orianna", "syndra"], sheet: true });
+    expect(openGames(dir).attached("Nowhere_1", "mid")).toBeUndefined();
+    expect(pro()).toMatchObject({ total: 1, reference: [{ id: "b" }] });
+    await run([], o);
+    expect(looked).toEqual(["LOLTMNT01_1", "Nowhere_1", "Nowhere_1"]);
+  });
+
   it("a failing source is reported, not thrown", async () => {
     const { summary } = await run([listed("a", "Chovy")], { details: async () => { throw new Error("Leaguepedia answered ratelimited"); } });
     expect(summary).toEqual({ listed: 1, detailed: 0, problems: ["Leaguepedia answered ratelimited"] });
@@ -112,6 +126,12 @@ describe("The Leaguepedia client", () => {
     expect(game).toMatchObject({ champions: ["akali", "orianna"], winner: 0, patch: "16.20", minutes: 32, date: "2026-10-01", pro: { players: ["Faker", "Chovy"], teams: ["T1", "Gen.G"], pageUrl: "https://lol.fandom.com/wiki/LCK/2026_Season" } });
     expect(game.detailsId).toBeUndefined();
     expect(game.matchId).toMatch(/^pro-[0-9a-f]{12}$/);
+  });
+
+  it("finds one game by its name, from blue's side", async () => {
+    const found = await source([{ ...row, champion: "Orianna", won: "Yes" }]).find("LCK_1", "mid");
+    expect(found).toMatchObject({ champions: ["akali", "orianna"], winner: 1, pro: { players: ["Faker", "Chovy"] } });
+    expect(await source([]).find("LCK_1", "mid")).toBeUndefined();
   });
 
   it("reads a game's details, whose summoner spells have another name", async () => {

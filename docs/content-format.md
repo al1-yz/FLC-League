@@ -300,6 +300,10 @@ from, and they show instead while a concept has no article yet.
 - A Source is signed inline only when it **named a strategy** (D25.2), such as the 7-minute recall.
   Add the strategy to `terms` (`id`, `name`, `source`, `link`, `locator` for video, optional
   `alsoCredited`) and write `[[term-id]]` in the text; the page shows the name with its credits.
+- `games` attaches **pro games to see the concept in** (D28.8), from 2023 on. `game` is Riot's id of
+  the game or, when it has none, Leaguepedia's GameId; `source` and `link` (and `locator` for video)
+  say who points to it; `note` says what to look at; `as` is the
+  champion to look at. The next `npm run games:collect` fetches its sheet.
 
 ```yaml file=concepts/wave-management.yaml
 name: Wave Management
@@ -318,6 +322,15 @@ insights:
     link: https://coach-two.example.com/freezing
     noted: 2026-11-09
     collectedBy: claude
+games:
+  - game: LOLTMNT02_488293
+    lane: mid
+    date: "2026-11-08"
+    title: Mid One (Orianna) vs Mid Two (Locke), Worlds 2026 semifinal
+    as: orianna
+    source: stats-example
+    link: https://stats.example.com/worlds-2026
+    note: Watch how the wave is held in front of the tower between 3:00 and 5:00.
 conflicts:                        # also allowed in champion files: two Insights of this file
   - id: wave-management-c01
     insights: [wave-management-0001, wave-management-0002]
@@ -402,6 +415,7 @@ rest of its file down, except for the file-level rules.
 | R-ABOUT | `about` is one of the two champions or `both`; a Reference's `forChampion` is one of the two | entry |
 | R-ID | Insight ids are unique across the repository | entry |
 | R-RANK | A Reference's `rankFilter` is Emerald or higher | entry |
+| R-GAME | A game attached to a General Concept is from 2023 or later and has a note | entry |
 | R-ARTICLE | Every `[[term-id]]` in a General Concept article names a valid term of that file (terms follow R-SRC and R-ID too) | that article part |
 | R-CONFLICT | A Conflict links two different, valid Insights of the same file (in a Matchup, of the same Section) | entry |
 | R-CONCEPT | `section-concepts.yaml` names an existing Section and existing concepts | entry |

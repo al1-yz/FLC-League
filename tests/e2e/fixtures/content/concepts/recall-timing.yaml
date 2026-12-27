@@ -11,3 +11,13 @@ article:
       Push the 7:00 wave and recall: the [[seven]] puts you first on Grubs.
   - heading: What to buy
     text: Spend all of it on stats.
+games:
+  - game: LOLTMNT01_7
+    lane: mid
+    date: "2024-05-11"
+    title: Chovy (Syndra) vs Creme (Orianna), MSI 2024
+    as: syndra
+    source: coach-curtis
+    link: https://www.youtube.com/watch?v=e2e
+    locator: "1:57"
+    note: Watch the wave before the first recall.

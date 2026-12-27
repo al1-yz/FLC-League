@@ -48,7 +48,7 @@ test("Archetype Matchups are reachable from the top bar and show principles and 
   await expect(page.getByText("Assassins want to fight before the control mage gets its first item.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Assassin" }).getByRole("link", { name: "Akali" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Control Mage" }).getByRole("link", { name: "Orianna" })).toBeVisible();
-  await expect(page.getByText("Not yet available")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Computed figures" })).toContainText("insufficient data (0 games)");
 });
 
 test("the radial graph colours Opponents by one signal and opens their Matchups", async ({ page }) => {

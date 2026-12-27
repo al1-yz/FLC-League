@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import type { Lane } from "../content/domain.ts";
+import { proIdOf } from "../games/pro-id.ts";
 import type { MatchData, TimelineData } from "../games/sheet.ts";
 import type { ProGame } from "../games/store.ts";
 import { Stopped } from "./riot.ts";
@@ -11,12 +11,15 @@ export type ListedProGame = Omit<ProGame, "gaps" | "sheet"> & { detailsId?: stri
 export type ProSource = {
   /** Games of a champion in a Lane, newest first: every top league, and `players` in any league. */
   games(o: { champion: { id: string; name: string }; lane: Lane; since: Date; players: string[] }): Promise<ListedProGame[]>;
+  /** One game by Riot's id or by Leaguepedia's name for it, at any age (D28.8). */
+  find(game: string, lane: Lane): Promise<ListedProGame | undefined>;
   /** The full record of a game, in Riot's own format. */
   details(detailsId: string): Promise<{ match: MatchData; timeline: TimelineData } | undefined>;
 };
 
 const API = "https://lol.fandom.com/api.php";
 const PAGE = 500;
+const ROLES: Record<Lane, string> = { mid: "Mid", bot: "Bot" };
 /** The API is offered as a courtesy, so requests are spaced out. */
 const PAUSE = 1_500;
 
@@ -55,54 +58,74 @@ export function leaguepediaSource(championIdOf: (name: string) => string | undef
     }
   }
 
+  const rowsWhere = async (where: string, offset = 0): Promise<Row[]> =>
+    (
+      await get<{ cargoquery: { title: Row }[] }>({
+        action: "cargoquery",
+        limit: String(PAGE),
+        offset: String(offset),
+        tables: "ScoreboardPlayers=A,ScoreboardPlayers=B,ScoreboardGames=SG,Tournaments=T,MatchScheduleGame=G",
+        join_on: "A.GameId=B.GameId,A.GameId=SG.GameId,SG.OverviewPage=T.OverviewPage,A.GameId=G.GameId",
+        fields:
+          "A.Link=player,B.Link=opponent,A.Champion=champion,B.Champion=opponentChampion,A.Team=team,B.Team=opponentTeam,A.PlayerWin=won,SG.GameId=gameId," +
+          "SG.Tournament=tournament,SG.OverviewPage=page,SG.Patch=patch,SG.Gamelength_Number=minutes,SG.DateTime_UTC=date,SG.RiotPlatformGameId=details,G.Vod=video",
+        where,
+        order_by: "SG.DateTime_UTC DESC",
+      })
+    ).cargoquery.map((r) => r.title);
+
+  function toGame(r: Row, champion: string, lane: Lane): ListedProGame | undefined {
+    const opponent = championIdOf(r.opponentChampion);
+    // A champion the Catalog doesn't know yet, or a mirror.
+    if (!opponent || opponent === champion) return undefined;
+    const isA = champion.localeCompare(opponent) < 0;
+    const pair = <T>(mine: T, theirs: T): [T, T] => (isA ? [mine, theirs] : [theirs, mine]);
+    return {
+      matchId: proIdOf(r.details || r.gameId),
+      ...(r.details && { detailsId: r.details }),
+      lane,
+      champions: pair(champion, opponent),
+      patch: patchFrom(r.patch),
+      date: r.date.slice(0, 10),
+      minutes: Math.floor(Number(r.minutes)),
+      winner: (r.won === "Yes") === isA ? 0 : 1,
+      pro: {
+        players: pair(r.player, r.opponent),
+        teams: pair(r.team, r.opponentTeam),
+        tournament: r.tournament,
+        pageUrl: `https://lol.fandom.com/wiki/${encodeURI(r.page.replaceAll(" ", "_"))}`,
+        ...(/^https?:\/\//.test(r.video) && { videoUrl: r.video }),
+      },
+    };
+  }
+
   return {
     async games({ champion, lane, since, players }) {
-      const role = lane === "mid" ? "Mid" : "Bot";
+      const role = ROLES[lane];
       const rows: Row[] = [];
       for (let offset = 0; ; offset += PAGE) {
-        const { cargoquery } = await get<{ cargoquery: { title: Row }[] }>({
-          action: "cargoquery",
-          limit: String(PAGE),
-          offset: String(offset),
-          tables: "ScoreboardPlayers=A,ScoreboardPlayers=B,ScoreboardGames=SG,Tournaments=T,MatchScheduleGame=G",
-          join_on: "A.GameId=B.GameId,A.GameId=SG.GameId,SG.OverviewPage=T.OverviewPage,A.GameId=G.GameId",
-          fields:
-            "A.Link=player,B.Link=opponent,B.Champion=opponentChampion,A.Team=team,B.Team=opponentTeam,A.PlayerWin=won,SG.GameId=gameId," +
-            "SG.Tournament=tournament,SG.OverviewPage=page,SG.Patch=patch,SG.Gamelength_Number=minutes,SG.DateTime_UTC=date,SG.RiotPlatformGameId=details,G.Vod=video",
-          where:
-            `A.Champion=${quote(champion.name)} AND A.Role="${role}" AND B.Role="${role}" AND A.Side<>B.Side AND SG.DateTime_UTC>"${since.toISOString().slice(0, 10)}"` +
+        const page = await rowsWhere(
+          `A.Champion=${quote(champion.name)} AND A.Role="${role}" AND B.Role="${role}" AND A.Side<>B.Side AND SG.DateTime_UTC>"${since.toISOString().slice(0, 10)}"` +
             ` AND (T.TournamentLevel="Primary"${players.length ? ` OR A.Link IN (${players.map(quote).join(",")})` : ""})`,
-          order_by: "SG.DateTime_UTC DESC",
-        });
-        rows.push(...cargoquery.map((r) => r.title));
-        if (cargoquery.length < PAGE) break;
+          offset,
+        );
+        rows.push(...page);
+        if (page.length < PAGE) break;
       }
       const seen = new Set<string>();
-      return rows.flatMap((r): ListedProGame[] => {
-        const opponent = championIdOf(r.opponentChampion);
-        // A champion the Catalog doesn't know yet, a mirror, or the same game listed twice.
-        if (!opponent || opponent === champion.id || seen.has(r.gameId)) return [];
+      return rows.flatMap((r) => {
+        const game = seen.has(r.gameId) ? undefined : toGame(r, champion.id, lane);
+        // The same game can be listed twice.
         seen.add(r.gameId);
-        const isA = champion.id.localeCompare(opponent) < 0;
-        const pair = <T>(mine: T, theirs: T): [T, T] => (isA ? [mine, theirs] : [theirs, mine]);
-        return [{
-          matchId: r.details || `pro-${createHash("sha1").update(r.gameId).digest("hex").slice(0, 12)}`,
-          ...(r.details && { detailsId: r.details }),
-          lane,
-          champions: pair(champion.id, opponent),
-          patch: patchFrom(r.patch),
-          date: r.date.slice(0, 10),
-          minutes: Math.floor(Number(r.minutes)),
-          winner: (r.won === "Yes") === isA ? 0 : 1,
-          pro: {
-            players: pair(r.player, r.opponent),
-            teams: pair(r.team, r.opponentTeam),
-            tournament: r.tournament,
-            pageUrl: `https://lol.fandom.com/wiki/${encodeURI(r.page.replaceAll(" ", "_"))}`,
-            ...(/^https?:\/\//.test(r.video) && { videoUrl: r.video }),
-          },
-        }];
+        return game ? [game] : [];
       });
+    },
+
+    async find(game, lane) {
+      const role = ROLES[lane];
+      const [row] = await rowsWhere(`A.Role="${role}" AND B.Role="${role}" AND A.Side="1" AND B.Side="2" AND (SG.RiotPlatformGameId=${quote(game)} OR SG.GameId=${quote(game)})`);
+      const champion = row && championIdOf(row.champion);
+      return champion ? toGame(row, champion, lane) : undefined;
     },
 
     async details(detailsId) {

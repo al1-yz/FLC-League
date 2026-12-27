@@ -75,4 +75,21 @@ describe("Statistical Difficulty", () => {
     expect(read.difficulties("syndra", "mid").orianna).toMatchObject({ difficulty: 1, winRate: 0.54 });
     expect(read.statistics("mid/orianna--syndra", "orianna")).toMatchObject({ winRate: { value: 0.46 }, difficulty: 5, gaps: { gold: { value: -300 } }, available: ["16.24"] });
   });
+
+  it("between Archetypes counts every collected Lane of their champions, in both orders", () => {
+    const dir = mkdtempSync(join(tmpdir(), "flc-arch-"));
+    const store = openStore(dir);
+    const lanes = (n: number, champions: [string, string], wonByFirst: number, from: number) => {
+      for (let i = 0; i < n; i++) store.addRanked({ matchId: `BR1_${from + i}`, patch: "16.24", server: "br" }, [], [{ meeting: { lane: "mid", champions, players: [] as never }, winner: i < wonByFirst ? 0 : 1, tier: "EMERALD" }]);
+    };
+    lanes(60, ["akali", "orianna"], 40, 0);
+    lanes(40, ["syndra", "zed"], 30, 100);
+    lanes(50, ["akali", "zed"], 50, 200);
+    store.close();
+    const read = openGames(dir);
+    expect(read.winRateBetween("mid", ["akali", "zed"], ["orianna", "syndra"])).toEqual({ winRate: 0.5, games: 100, patches: "16.24" });
+    expect(read.winRateBetween("mid", ["akali"], ["orianna"])).toEqual({ insufficient: true, games: 60 });
+    expect(read.winRateBetween("bot", ["akali", "zed"], ["orianna", "syndra"])).toEqual({ insufficient: true, games: 0 });
+    expect(read.winRateBetween("mid", [], ["orianna"])).toEqual({ insufficient: true, games: 0 });
+  });
 });

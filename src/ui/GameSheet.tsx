@@ -2,19 +2,19 @@ import type { GameSheet as Sheet } from "@/games";
 import { signed } from "@/ui/format";
 import { GapChart } from "@/ui/GapChart";
 
-type Names = { champion: (id: string) => string; item: (id: number) => string; rune: (id: number) => string; spell: (id: number) => string };
+export type Names = { champion: (id: string) => string; item: (id: number) => string; rune: (id: number) => string; spell: (id: number) => string };
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-const KEY_LEVELS = [2, 3, 6, 11];
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+export const KEY_LEVELS = [2, 3, 6, 11];
 /** Purchases before this are the starting items. */
 const START = 90;
 /** Purchases closer together than this were one visit to the shop. */
 const VISIT = 45;
 /** The laning phase; later purchases and kills are folded away. */
-const LANING = 15 * 60;
+export const LANING = 15 * 60;
 
 /** Purchases grouped into visits to the shop, the starting items first. */
-function visits(bought: [number, number][]) {
+export function visits(bought: [number, number][]) {
   const list: { at: number; items: number[] }[] = [];
   let latest = -Infinity;
   for (const [at, item] of bought) {
@@ -25,6 +25,9 @@ function visits(bought: [number, number][]) {
   return list;
 }
 
+/** When a laner first shopped after the start: a recall or a death. */
+export const firstBackOf = (list: ReturnType<typeof visits>) => list.find((v) => v.at >= START)?.at;
+
 /** Everything kept about one Lane of one game; `sheet` has the viewed champion first (D28.11). */
 export function GameSheet({ sheet, names }: { sheet: Sheet; names: Names }) {
   const [you, opponent] = [names.champion(sheet.teams[0][0]), names.champion(sheet.teams[1][0])];
@@ -33,7 +36,7 @@ export function GameSheet({ sheet, names }: { sheet: Sheet; names: Names }) {
   const cs = gap(sheet.cs);
   const xp = gap(sheet.xp);
   const shops = sheet.bought.map(visits);
-  const firstBack = shops.map((list) => list.find((v) => v.at >= START)?.at);
+  const firstBack = shops.map(firstBackOf);
   const both = (read: (side: 0 | 1) => string) => [read(0), read(1)];
   const time = (s?: number) => (s === undefined ? "–" : clock(s));
 
@@ -105,7 +108,7 @@ function killText([, killer, victim, assists]: Sheet["kills"][number], names: Na
   return `${killer ? names.champion(killer) : "A tower or minion"} killed ${names.champion(victim)}${help}`;
 }
 
-function Timeline({ early, late, none }: { early: [number, string][]; late: [number, string][]; none: string }) {
+export function Timeline({ early, late, none }: { early: [number, string][]; late: [number, string][]; none: string }) {
   const list = (items: [number, string][]) => (
     <ul className="space-y-2 text-sm">
       {items.map(([at, text], i) => (

@@ -222,6 +222,70 @@
         ],
         "additionalProperties": false
       }
+    },
+    "games": {
+      "default": [],
+      "description": "Pro games that show the concept (D28.8).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "game": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Riot's id of the game (LOLTMNT02_488293) or, when it has none, Leaguepedia's GameId."
+          },
+          "lane": {
+            "type": "string",
+            "enum": [
+              "mid",
+              "bot"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "description": "Day it was played, YYYY-MM-DD, 2023 or later."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Who played what and where, e.g. \"Chovy (Azir) vs Faker (Taliyah), LCK 2024 Spring final\"."
+          },
+          "as": {
+            "description": "The champion to look at.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "Lowercase letters, digits and dashes. Insight ids are unique across the whole repository."
+          },
+          "link": {
+            "type": "string",
+            "format": "uri"
+          },
+          "locator": {
+            "description": "Timestamp. Required when the Source's medium is video.",
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What to look at, in our own words."
+          }
+        },
+        "required": [
+          "game",
+          "lane",
+          "date",
+          "title",
+          "source",
+          "link",
+          "note"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [

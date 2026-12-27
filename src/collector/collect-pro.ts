@@ -1,4 +1,5 @@
 import type { Lane } from "../content/domain.ts";
+import { proIdOf } from "../games/pro-id.ts";
 import type { FocusChampions } from "../games/rules.ts";
 import { championIdOf, lanesOf, readLane } from "../games/sheet.ts";
 import type { GameStore } from "../games/store.ts";
@@ -20,6 +21,8 @@ export async function collectPro(options: {
   focus: FocusChampions;
   /** Groups of reference players per Lane, by priority. */
   references: Record<Lane, string[][]>;
+  /** Games attached to General Concepts, which can be older than the lists (D28.8). */
+  attached?: { game: string; lane: Lane }[];
   championName: (id: string) => string;
   maxDetails: number;
   now?: Date;
@@ -37,6 +40,20 @@ export async function collectPro(options: {
   };
 
   try {
+    for (const { game: name, lane } of options.attached ?? []) {
+      if (store.hasSheet(proIdOf(name), lane)) continue;
+      try {
+        const game = await source.find(name, lane);
+        if (!game) {
+          summary.problems.push(`Leaguepedia has no ${lane} game "${name}", which a General Concept names.`);
+          continue;
+        }
+        store.addPro(game);
+        if (game.detailsId) waiting.push({ game, priority: -1 });
+      } catch (error) {
+        note(error);
+      }
+    }
     for (const lane of ["mid", "bot"] as const) {
       for (const id of focus[lane]) {
         try {

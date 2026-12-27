@@ -5,7 +5,7 @@
  *           npm run games:collect -- --only pro     (or: ranked)
  * Ctrl+C stops it; everything collected so far is kept. It never prints the key or a player's name.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { parse } from "yaml";
@@ -15,6 +15,7 @@ import { collectPro, type ProSummary } from "../src/collector/collect-pro.ts";
 import { leaguepediaSource } from "../src/collector/leaguepedia.ts";
 import { KeyRefused, riotSource } from "../src/collector/riot.ts";
 import { referencePlayersFile } from "../src/content/schemas.ts";
+import type { Lane } from "../src/content/domain.ts";
 import { SERVERS, type FocusChampions } from "../src/games/rules.ts";
 import { openStore } from "../src/games/store.ts";
 import { readList } from "../src/user-data/files.ts";
@@ -93,6 +94,7 @@ async function main() {
             store,
             focus,
             references,
+            attached: attachedGames(contentDir),
             championName: (id) => champions.find((c) => c.id === id)?.name ?? id,
             maxDetails: PRO_DETAILS_PER_RUN,
             onProgress: (s) => (latestPro = s),
@@ -115,6 +117,15 @@ async function main() {
     clearInterval(report);
     store.close();
   }
+}
+
+/** The pro games named in `games` of the General Concept files; the app reports the broken ones. */
+function attachedGames(contentDir: string): { game: string; lane: Lane }[] {
+  const dir = join(contentDir, "concepts");
+  return (existsSync(dir) ? readdirSync(dir) : [])
+    .filter((f) => f.endsWith(".yaml"))
+    .flatMap((f) => (parse(readFileSync(join(dir, f), "utf8")) as { games?: { game?: unknown; lane?: unknown }[] } | null)?.games ?? [])
+    .flatMap((g) => (typeof g?.game === "string" && (g.lane === "mid" || g.lane === "bot") ? [{ game: g.game, lane: g.lane as Lane }] : []));
 }
 
 const ownLine = (s: OwnSummary) => `${s.read} of your own games read, ${s.kept} kept (Mid or Bot)`;

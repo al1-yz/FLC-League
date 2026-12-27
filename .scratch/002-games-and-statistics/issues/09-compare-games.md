@@ -4,7 +4,11 @@
 
 **Blocked by:** 04, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Gold, CS and XP on one chart each
-- [ ] Timings and items next to each other
+- [x] Gold, CS and XP on one chart each
+- [x] Timings and items next to each other
+
+## Comments
+
+Done 2026-12-27. `src/ui/CompareChart.tsx`, `src/ui/GameComparison.tsx`, and a compare page under the game. It opens with the reference player's game when there is one.

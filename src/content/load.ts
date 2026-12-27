@@ -20,6 +20,7 @@ import {
   catalogFile,
   championFile,
   articlePart,
+  attachedGame,
   conceptFile,
   conflictEntry,
   focusChampionsFile,
@@ -112,6 +113,8 @@ export type TermView = { id: string; name: string; credits: CreditView[] };
 /** One entry of a General Concept's References: a Source and every link the concept draws on (D25.1). */
 export type ConceptReference = { source: { id: string; name: string }; links: { link: string; locators: string[] }[] };
 
+export type AttachedGame = { game: string; lane: Lane; date: string; title: string; as?: string; source: { id: string; name: string }; link: string; locator?: string; note: string };
+
 export type ConceptView = {
   id: string;
   name: string;
@@ -121,6 +124,8 @@ export type ConceptView = {
   terms: TermView[];
   /** Every Source credited by the concept's Insights and terms, by name. */
   references: ConceptReference[];
+  /** Pro games to see it in, newest first (D28.8). */
+  games: AttachedGame[];
   /** Newest noted first. */
   insights: ConceptInsightView[];
   meNotes: { id: string; text: string; createdAt: string; updatedAt: string }[];
@@ -514,7 +519,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
   // General Concepts (FR-033): patch-independent fundamentals.
   type Term = z.infer<typeof looseTerm>;
   type ArticlePart = z.infer<typeof articlePart>;
-  const concepts = new Map<string, { name: string; summary?: string; insights: Insight[]; conflicts: Conflict[]; article: ArticlePart[]; terms: Term[] }>();
+  const concepts = new Map<string, { name: string; summary?: string; insights: Insight[]; conflicts: Conflict[]; article: ArticlePart[]; terms: Term[]; games: AttachedGame[] }>();
   for (const file of yamlFiles(join(contentDir, "concepts"))) {
     const where = `concepts/${file}`;
     const id = basename(file, ".yaml");
@@ -551,6 +556,22 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
       checkCredits(where, shaped.data.id, [shaped.data, ...(shaped.data.alsoCredited ?? [])]);
       if (issues.length === before) terms.push(shaped.data);
     }
+    // Pro games that show the concept (D28.8): 2023 or later, credited, and always with a note.
+    const games: AttachedGame[] = [];
+    for (const raw of parsed.data.games) {
+      const entryId = typeof raw.game === "string" ? raw.game : undefined;
+      const shaped = attachedGame.safeParse(raw);
+      if (!shaped.success) {
+        report(where, "R-SHAPE", `Malformed game: ${shaped.error.issues[0]?.path.join(".")} ${shaped.error.issues[0]?.message}`, entryId);
+        continue;
+      }
+      const before = issues.length;
+      const g = shaped.data;
+      if (!g.note?.trim()) report(where, "R-GAME", "An attached game needs a note on what to look at.", g.game);
+      if (g.date < "2023-01-01") report(where, "R-GAME", `An attached game must be from 2023 or later, not ${g.date}.`, g.game);
+      checkCredits(where, g.game, [g]);
+      if (issues.length === before) games.push({ ...g, note: g.note!.trim(), link: g.link!, source: { id: g.source, name: sources.get(g.source)!.name } });
+    }
     // The article (D25.1): our own text; every [[term]] it names must be a valid term of this file.
     const article: ArticlePart[] = [];
     parsed.data.article.forEach((raw, index) => {
@@ -563,7 +584,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
       if (unknown.length) report(where, "R-ARTICLE", `Article part ${index + 1} names terms this file doesn't define: ${unknown.join(", ")}.`);
       else article.push(shaped.data);
     });
-    concepts.set(id, { name: parsed.data.name, summary: parsed.data.summary, insights: list, conflicts: fileConflicts(where, parsed.data.conflicts, list), article, terms });
+    concepts.set(id, { name: parsed.data.name, summary: parsed.data.summary, insights: list, conflicts: fileConflicts(where, parsed.data.conflicts, list), article, terms, games });
   }
 
   // Section → General Concepts (FR-019). Unknown Sections or concepts are reported and ignored.
@@ -796,6 +817,7 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
           })
           .sort((x, y) => String(y.noted).localeCompare(String(x.noted))),
         conflicts: c.conflicts.map((x) => x.insights),
+        games: [...c.games].sort((x, y) => y.date.localeCompare(x.date)),
         article: c.article.map((part) => ({
           ...(part.heading && { heading: part.heading }),
           paragraphs: part.text.split(/\n\s*\n/).map((p) => p.replace(/[ \t]*\n\s*(?!- )/g, " ").replace(/[ \t]*\n\s*(?=- )/g, "\n").trim()).filter(Boolean),

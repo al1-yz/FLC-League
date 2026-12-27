@@ -4,7 +4,11 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Rule R-GAME in the format guide and schema
-- [ ] Shown on the concept page, opens its sheet
+- [x] Rule R-GAME in the format guide and schema
+- [x] Shown on the concept page, opens its sheet
+
+## Comments
+
+Done 2026-12-27. `games` in the concept files, rule R-GAME, `src/games/pro-id.ts`. The next collection fetches each game's sheet, before any other. A video Source needs a `locator`, like every credit.

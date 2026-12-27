@@ -131,6 +131,22 @@ export const files = {
         )
         .default([])
         .describe("Named strategies (D25.2): the only places the article signs a Source inline."),
+      games: z
+        .array(
+          z.strictObject({
+            game: z.string().min(1).describe("Riot's id of the game (LOLTMNT02_488293) or, when it has none, Leaguepedia's GameId."),
+            lane,
+            date: z.string().describe("Day it was played, YYYY-MM-DD, 2023 or later."),
+            title: z.string().min(1).describe('Who played what and where, e.g. "Chovy (Azir) vs Faker (Taliyah), LCK 2024 Spring final".'),
+            as: id.optional().describe("The champion to look at."),
+            source: id,
+            link: z.url(),
+            locator: z.string().optional().describe("Timestamp. Required when the Source's medium is video."),
+            note: z.string().min(1).describe("What to look at, in our own words."),
+          }),
+        )
+        .default([])
+        .describe("Pro games that show the concept (D28.8)."),
     })
     .describe("concepts/<conceptId>.yaml"),
   "archetype-matchup": z

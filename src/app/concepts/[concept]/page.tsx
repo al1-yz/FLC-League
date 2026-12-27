@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadKnowledgeBase } from "@/content";
 import { contentDir } from "@/content/config";
+import { openGames } from "@/games";
 import { deleteMeNoteAction, saveMeNoteAction } from "@/app/[lane]/matchup/[pair]/actions";
 import { EtherealScene } from "@/ui/EtherealScene";
-import { CoachNotes } from "@/ui/CoachNote";
+import { CoachNotes, linkWithTimestamp } from "@/ui/CoachNote";
 import { ConceptArticle, ConceptReferences } from "@/ui/ConceptArticle";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export default async function ConceptPage({ params }: { params: Promise<{ concep
   const { kb } = loadKnowledgeBase(contentDir());
   if (!kb.concepts().some((c) => c.id === id)) notFound();
   const concept = kb.concept(id);
+  const games = openGames(contentDir());
 
   return (
     <div className="legible relative">
@@ -38,6 +40,33 @@ export default async function ConceptPage({ params }: { params: Promise<{ concep
           <section aria-labelledby="notes-title" className="mt-16">
             <h2 id="notes-title" className="sheet__title">Coach notes</h2>
             <CoachNotes insights={concept.insights} conflicts={concept.conflicts} empty="Awaiting coach notes." />
+          </section>
+        )}
+
+        {concept.games.length > 0 && (
+          <section aria-labelledby="games-title" className="mt-16">
+            <h2 id="games-title" className="sheet__title">See it in a pro game</h2>
+            <ul className="space-y-7">
+              {concept.games.map((g) => {
+                const found = games.attached(g.game, g.lane);
+                const as = found && (found.champions.find((c) => c === g.as) ?? found.champions[0]);
+                return (
+                  <li key={`${g.game}/${g.lane}`}>
+                    <p className="text-lg text-ink">{g.title}</p>
+                    <p className="mt-1 leading-relaxed text-ink-muted">{g.note}</p>
+                    <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-faint">
+                      <span>{g.date}</span>
+                      {found?.sheet && (
+                        <Link href={`/${g.lane}/matchup/${found.champions.join("--")}/games/${found.id}?as=${as}&concept=${id}`} className="text-blush-400 hover:text-blush-300">Open the game sheet →</Link>
+                      )}
+                      {found?.videoUrl && <a href={found.videoUrl} target="_blank" rel="noreferrer" className="text-blush-400 hover:text-blush-300">Watch ↗</a>}
+                      <a href={linkWithTimestamp(g.link, g.locator)} target="_blank" rel="noreferrer" className="hover:text-ink">{g.source.name} ↗</a>
+                      {!found?.sheet && <span>{found ? "no minute-by-minute data was published" : "its game sheet arrives with the next npm run games:collect"}</span>}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         )}
 
