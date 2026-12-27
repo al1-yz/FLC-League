@@ -61,7 +61,7 @@ export default async function ConceptPage({ params }: { params: Promise<{ concep
                       )}
                       {found?.videoUrl && <a href={found.videoUrl} target="_blank" rel="noreferrer" className="text-blush-400 hover:text-blush-300">Watch ↗</a>}
                       <a href={linkWithTimestamp(g.link, g.locator)} target="_blank" rel="noreferrer" className="hover:text-ink">{g.source.name} ↗</a>
-                      {!found?.sheet && <span>{found ? "no minute-by-minute data was published" : "its game sheet arrives with the next npm run games:collect"}</span>}
+                      {!found?.sheet && <span>no game sheet yet: npm run games:collect looks for it</span>}
                     </p>
                   </li>
                 );

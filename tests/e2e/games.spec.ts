@@ -143,7 +143,7 @@ test("a pro game attached to a General Concept opens its sheet, and leads back",
   await page.goto("/concepts/recall-timing");
   const games = page.getByRole("region", { name: "See it in a pro game" });
   await expect(games).toContainText("Watch the wave before the first recall.");
-  await expect(games).toContainText("arrives with the next npm run games:collect");
+  await expect(games).toContainText("no game sheet yet");
 
   const store = openStore(CONTENT);
   const match = buildMatch({ id: "LOLTMNT01_7", mid: ["Syndra", "Orianna"], date: "2024-05-11" });
