@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadKnowledgeBase } from "@/content";
 import { contentDir } from "@/content/config";
+import { gameNotes } from "@/user-data";
 import { GAP_MINUTE, openGames, SERVERS, STOMP_LIMITS, type GameOrder, type LaneFilter } from "@/games";
 import { EtherealScene } from "@/ui/EtherealScene";
-import { GameTable } from "@/ui/GameTable";
+import { GameTable, ProTable } from "@/ui/GameTable";
+import { playerName } from "@/ui/format";
 import { Tint } from "@/ui/Tint";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +16,15 @@ const ORDERS: { id: GameOrder; label: string }[] = [
   { id: "cs", label: "CS" },
   { id: "xp", label: "XP" },
 ];
+const OTHERS_SHOWN = 20;
+
+const names = (list: string[]) => new Intl.ListFormat("en").format(list.map(playerName));
+function aYearAgo() {
+  const day = new Date();
+  day.setFullYear(day.getFullYear() - 1);
+  return day.toISOString().slice(0, 10);
+}
+
 type Params = { as?: string; list?: string; server?: string; order?: string; lane?: string };
 
 /** Collected games of a Matchup, one list at a time (D28.10). */
@@ -31,7 +42,6 @@ export default async function GamesPage({ params, searchParams }: { params: Prom
   }
   const [you, opponent] = view.champions;
 
-  const list = query.list === "stomps" ? "stomps" : "challenger";
   const server = SERVERS.find((s) => s.id === query.server)?.id;
   const order = ORDERS.find((o) => o.id === query.order)?.id ?? "gold";
   const laneFilter = (["ahead", "behind"] as LaneFilter[]).find((l) => l === query.lane);
@@ -39,7 +49,12 @@ export default async function GamesPage({ params, searchParams }: { params: Prom
   const games = openGames(contentDir());
   const challenger = games.challenger(view.key, you.id, { server });
   const stomps = games.stomps(view.key, you.id, { server, order, lane: laneFilter });
+  const pro = games.pro(view.key, you.id, { groups: kb.referencePlayers(lane), since: aYearAgo() });
+  // Pro play is the first reference; without any, the page opens on what there is.
+  const list = (["pro", "challenger", "stomps"] as const).find((l) => l === query.list) ?? (pro.total ? "pro" : "challenger");
   const shown = list === "stomps" ? stomps : challenger;
+  const notes = new Map(gameNotes(contentDir()).filter((n) => n.lane === lane).map((n) => [n.game, n.text]));
+  const noteOf = (id: string) => notes.get(id);
   const lastRun = games.lastRun();
 
   const base = `/${lane}/matchup/${pair}`;
@@ -48,6 +63,8 @@ export default async function GamesPage({ params, searchParams }: { params: Prom
     const next = Object.entries({ as: you.id, list, server, order: order === "gold" ? undefined : order, lane: laneFilter, ...change });
     return `${base}/games?${new URLSearchParams(next.filter((e): e is [string, string] => Boolean(e[1])))}`;
   };
+
+  const gameHref = (id: string) => `${base}/games/${id}?as=${you.id}`;
 
   return (
     <Tint image={you.splash} className="relative">
@@ -63,10 +80,33 @@ export default async function GamesPage({ params, searchParams }: { params: Prom
         </p>
 
         <nav aria-label="Game lists" className="mt-12 flex flex-wrap gap-x-10 gap-y-3 text-[0.9rem] uppercase tracking-[0.25em]">
-          <Tab href={href({ list: undefined })} active={list === "challenger"} label="Challenger" count={challenger.total} />
+          <Tab href={href({ list: "pro" })} active={list === "pro"} label="Pro" count={pro.total} />
+          <Tab href={href({ list: "challenger" })} active={list === "challenger"} label="Challenger" count={challenger.total} />
           <Tab href={href({ list: "stomps" })} active={list === "stomps"} label="Stomps" count={stomps.total} />
         </nav>
 
+        {list === "pro" ? (
+          <>
+            <section aria-label="Reference players" className="mt-6">
+              <p className="max-w-2xl text-sm text-ink-muted">
+                {pro.reference.length
+                  ? `${names(pro.shown)} on ${you.name}, last 12 months.${pro.missing.length ? ` ${names(pro.missing)} didn't play this Matchup.` : ""}`
+                  : `None of your reference players${pro.missing.length ? ` (${names(pro.missing)})` : ""} played ${you.name} against ${opponent.name} in the last 12 months.`}
+              </p>
+              {pro.reference.length > 0 && <div className="mt-4"><ProTable label="Reference players" games={pro.reference} you={you.name} opponent={opponent.name} href={gameHref} noteOf={noteOf} /></div>}
+            </section>
+            {pro.others.length > 0 && (
+              <section aria-label="Other pro games" className="mt-10">
+                <h2 className="sheet__title">Other pro games</h2>
+                <ProTable label="Other pro games" games={pro.others.slice(0, OTHERS_SHOWN)} you={you.name} opponent={opponent.name} href={gameHref} noteOf={noteOf} />
+                {pro.others.length > OTHERS_SHOWN && <p className="mt-4 text-sm text-ink-faint">Showing the newest {OTHERS_SHOWN} of {pro.others.length}.</p>}
+              </section>
+            )}
+            {!pro.total && <p className="mt-4 text-ink-muted">Run <code className="text-ink">npm run games:collect -- --only pro</code> to look for more.</p>}
+            <p className="mt-6 text-xs text-ink-faint">Pro games from <a href="https://lol.fandom.com" target="_blank" rel="noreferrer" className="underline">Leaguepedia</a>, CC BY-SA 3.0.</p>
+          </>
+        ) : (
+          <>
         <p className="mt-6 max-w-2xl text-sm text-ink-muted">
           {list === "stomps"
             ? `At ${GAP_MINUTE} minutes the laners were at least ${STOMP_LIMITS.gold.toLocaleString("en-US")} gold, ${STOMP_LIMITS.cs} CS or ${STOMP_LIMITS.xp.toLocaleString("en-US")} XP apart.`
@@ -93,7 +133,7 @@ export default async function GamesPage({ params, searchParams }: { params: Prom
         <section aria-label={list === "stomps" ? "Stomps" : "Challenger games"} className="mt-8">
           {shown.games.length ? (
             <>
-              <GameTable label={list === "stomps" ? "Stomps" : "Challenger games"} games={shown.games} you={you.name} nameOf={(id) => kb.champion(id).name} />
+              <GameTable label={list === "stomps" ? "Stomps" : "Challenger games"} games={shown.games} you={you.name} nameOf={(id) => kb.champion(id).name} href={gameHref} noteOf={noteOf} />
               {shown.total > shown.games.length && <p className="mt-4 text-sm text-ink-faint">Showing the first {shown.games.length} of {shown.total}.</p>}
               {shown.games.some((g) => !g.exactTier) && (
                 <p className="mt-4 text-xs text-ink-faint">~ The laners&apos; own rank isn&apos;t known. This is the rank of the player the game was found through.</p>
@@ -110,7 +150,9 @@ export default async function GamesPage({ params, searchParams }: { params: Prom
             </p>
           )}
         </section>
-        {lastRun && <p className="mt-10 text-xs text-ink-faint">Last collected {lastRun.endedAt.slice(0, 10)} from the Riot API. Statistics and lists here are our own.</p>}
+          </>
+        )}
+        {lastRun && <p className="mt-10 text-xs text-ink-faint">Last collected {lastRun.endedAt.slice(0, 10)} from the Riot API and Leaguepedia. Statistics and lists here are our own.</p>}
       </div>
     </Tint>
   );

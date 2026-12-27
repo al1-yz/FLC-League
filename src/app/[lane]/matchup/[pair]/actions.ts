@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { contentDir } from "@/content/config";
-import { answerQuestion, askQuestion, deleteGame, deleteMeNote, deleteQuestion, logGame, recordVerdict, saveMeNote, type Confidence } from "@/user-data";
+import { answerQuestion, askQuestion, deleteGame, deleteMeNote, deleteQuestion, logGame, recordVerdict, saveGameNote, saveMeNote, type Confidence } from "@/user-data";
 
 /** Server actions for the user's own data on a Matchup or General Concept (FR-022, FR-023). Live reload refreshes other tabs. */
 /** "After the game" (D27.1): updates the Verdict, and logs the game when its goals or plan were answered. */
@@ -56,5 +56,12 @@ export async function answerQuestionAction(formData: FormData) {
 
 export async function deleteQuestionAction(formData: FormData) {
   deleteQuestion(contentDir(), String(formData.get("id")));
+  revalidatePath("/", "layout");
+}
+
+/** "What decided it?" on a collected game (D28.12); an empty text deletes the note. */
+export async function saveGameNoteAction(formData: FormData) {
+  const read = (name: string) => String(formData.get(name) ?? "");
+  saveGameNote(contentDir(), { game: read("game"), matchup: read("matchup"), date: read("date"), text: read("text") });
   revalidatePath("/", "layout");
 }

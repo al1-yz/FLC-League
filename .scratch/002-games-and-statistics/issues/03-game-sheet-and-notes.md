@@ -4,8 +4,12 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Gold, CS and XP charts
-- [ ] Levels, first back, items, runes, spells, skill order, lane kills
-- [ ] Note saved in `me/game-notes.yaml` and shown in the list
+- [x] Gold, CS and XP charts
+- [x] Levels, first back, items, runes, spells, skill order, lane kills
+- [x] Note saved in `me/game-notes.yaml` and shown in the list
+
+## Comments
+
+Done 2026-12-27. `tests/collector/pro.test.ts`, `tests/user-data/practice.test.ts`, `tests/e2e/games.spec.ts`. The chart starts at 15:00 and follows the pointer; purchases and kills after 15:00 are folded away. Summoner spell names were added to `catalog:refresh`.

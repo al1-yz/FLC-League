@@ -1,10 +1,13 @@
 # Contract: YAML files added by feature 002
 
-`config/reference-players.yaml` (names as on Leaguepedia, checked when collecting starts):
+`config/reference-players.yaml` (exact names on Leaguepedia, in groups by priority: a later group counts only when nobody above has a game of the Matchup):
 
 ```yaml
-mid: [Chovy, Faker, "Knight (Zhuo Ding)", Bdd]
-bot: [Ruler, "Viper (Park Do-hyeon)", Gumayusi]
+mid:
+  - [Chovy]
+  - [Faker, "Knight (Zhuo Ding)", Bdd]
+bot:
+  - [Ruler, "Viper (Park Do-hyeon)", Gumayusi]
 ```
 
 In `concepts/<id>.yaml` (rule **R-GAME**: the note is required, the date is 2023 or later, and it carries a credit):

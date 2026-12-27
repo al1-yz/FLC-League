@@ -24,12 +24,19 @@ const SCHEMA = `
     match_id TEXT, lane TEXT, a TEXT NOT NULL, b TEXT NOT NULL, patch TEXT NOT NULL, server TEXT NOT NULL, tier TEXT NOT NULL, winner INTEGER NOT NULL,
     PRIMARY KEY (match_id, lane)
   ) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS pro (
+    match_id TEXT, lane TEXT, player_a TEXT NOT NULL, player_b TEXT NOT NULL, team_a TEXT, team_b TEXT,
+    tournament TEXT NOT NULL, page_url TEXT NOT NULL, video_url TEXT, PRIMARY KEY (match_id, lane)
+  ) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS cursor (server TEXT, bracket TEXT, page INTEGER NOT NULL, position INTEGER NOT NULL, PRIMARY KEY (server, bracket)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS run (started_at TEXT PRIMARY KEY, ended_at TEXT NOT NULL, summary TEXT NOT NULL) WITHOUT ROWID;
 `;
 
 /** Whose rank a game carries: the laner's own when it is known, else that of the player it was found through. */
 export type GameRank = { tier: Tier; lp?: number; champion?: string; exact: boolean };
+/** A tournament game, whose players may be named (D28.16). Pairs are for champion A and champion B. */
+export type ProInfo = { players: [string, string]; teams: [string, string]; tournament: string; pageUrl: string; videoUrl?: string };
+export type ProGame = Pick<LaneGame, "matchId" | "lane" | "champions" | "patch" | "date" | "minutes" | "winner" | "gaps" | "sheet"> & { pro: ProInfo };
 export type Cursor = { page: number; position: number };
 
 /** Opens the file for the app: nothing is created, and `undefined` means nothing was collected yet. */
@@ -56,6 +63,9 @@ export function openStore(contentDir: string) {
     game: db.prepare("INSERT OR IGNORE INTO game VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"),
     sheet: db.prepare("INSERT OR IGNORE INTO sheet VALUES (?, ?, ?)"),
     result: db.prepare("INSERT OR IGNORE INTO lane_result VALUES (?, ?, ?, ?, ?, ?, ?, ?)"),
+    dropGame: db.prepare("DELETE FROM game WHERE match_id = ? AND lane = ?"),
+    hasSheet: db.prepare("SELECT 1 FROM sheet WHERE match_id = ? AND lane = ?"),
+    pro: db.prepare("INSERT OR REPLACE INTO pro VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"),
     cursor: db.prepare("SELECT page, position FROM cursor WHERE server = ? AND bracket = ?"),
     moveCursor: db.prepare("INSERT OR REPLACE INTO cursor VALUES (?, ?, ?, ?)"),
     run: db.prepare("INSERT OR REPLACE INTO run VALUES (?, ?, ?)"),
@@ -89,6 +99,22 @@ export function openStore(contentDir: string) {
         }
         for (const { meeting, winner, tier } of results)
           statements.result.run(match.matchId, meeting.lane, ...meeting.champions, match.patch, match.server, tier, winner);
+      });
+    },
+
+    hasSheet: (matchId: string, lane: Lane) => Boolean(statements.hasSheet.get(matchId, lane)),
+
+    /** Stores a pro game, replacing what was known about it: details can arrive in a later run. */
+    addPro(g: ProGame) {
+      transaction(() => {
+        statements.dropGame.run(g.matchId, g.lane);
+        statements.game.run(
+          g.matchId, g.lane, ...g.champions, "pro", null, g.patch, g.date, g.minutes, g.winner,
+          g.gaps?.gold ?? null, g.gaps?.cs ?? null, g.gaps?.xp ?? null, g.gaps?.minute ?? null, null, null, null, null,
+        );
+        const { players, teams, tournament, pageUrl, videoUrl } = g.pro;
+        statements.pro.run(g.matchId, g.lane, ...players, ...teams, tournament, pageUrl, videoUrl ?? null);
+        if (g.sheet) statements.sheet.run(g.matchId, g.lane, packSheet(g.sheet));
       });
     },
 

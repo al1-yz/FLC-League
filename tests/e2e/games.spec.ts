@@ -5,7 +5,10 @@ import { openStore } from "../../src/games/store";
 import { buildMatch, buildTimeline } from "../games/build";
 
 const CONTENT = "tests/e2e/fixtures/content";
-const clean = () => rmSync(`${CONTENT}/games`, { recursive: true, force: true });
+const clean = () => {
+  rmSync(`${CONTENT}/games`, { recursive: true, force: true });
+  rmSync(`${CONTENT}/me/game-notes.yaml`, { force: true });
+};
 
 test.beforeEach(clean);
 test.afterEach(clean);
@@ -47,4 +50,36 @@ test("Challenger games come by LP, and stomps by any gap, server and side", asyn
   await expect(rows.first()).toContainText("−2,400");
   await page.getByRole("link", { name: "Orianna crushed" }).click();
   await expect(page.getByText("No collected game matches these filters.")).toBeVisible();
+});
+
+test("a pro game opens as a sheet, and its note shows in the list", async ({ page }) => {
+  const store = openStore(CONTENT);
+  const match = buildMatch({ id: "LOLTMNT_1", mid: ["Orianna", "Syndra"] });
+  const events = [
+    { type: "ITEM_PURCHASED", timestamp: 10_000, participantId: 3, itemId: 1056 },
+    { type: "ITEM_PURCHASED", timestamp: 245_000, participantId: 3, itemId: 1026 },
+    { type: "LEVEL_UP", timestamp: 95_000, participantId: 3, level: 2 },
+    { type: "CHAMPION_KILL", timestamp: 300_000, killerId: 3, victimId: 8, assistingParticipantIds: [2] },
+  ];
+  store.addPro({
+    ...readLane(match, lanesOf(match)[0], buildTimeline(30, { gold: 700 }, events)),
+    date: new Date().toISOString().slice(0, 10),
+    pro: { players: ["Chovy", "Faker"], teams: ["Gen.G", "T1"], tournament: "LCK", pageUrl: "https://lol.fandom.com/wiki/LCK" },
+  });
+  store.close();
+
+  await page.goto("/mid/matchup/orianna--syndra/games?as=orianna");
+  await expect(page.getByRole("region", { name: "Reference players" })).toContainText("Chovy on Orianna, last 12 months.");
+  await page.getByRole("link", { name: "Won the game" }).click();
+  await expect(page.getByRole("img", { name: /^Gold per minute/ })).toBeVisible();
+  const timings = page.getByRole("table", { name: "Timings and setup" });
+  await expect(timings.getByRole("row", { name: /Level 2/ })).toContainText("1:35");
+  await expect(timings.getByRole("row", { name: /First back/ })).toContainText("4:05");
+  await expect(page.getByRole("region", { name: "Kills in the lane" })).toContainText("Orianna killed Syndra (with leesin)");
+
+  await page.getByLabel("What decided it?").fill("Took level 2 first.");
+  await page.getByRole("button", { name: "Save note" }).click();
+  await expect(page.getByText(/^Saved /)).toBeVisible();
+  await page.getByRole("link", { name: "← All games" }).click();
+  await expect(page.getByText("Took level 2 first.")).toBeVisible();
 });

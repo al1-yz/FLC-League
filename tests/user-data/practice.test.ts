@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { loadKnowledgeBase } from "@/content";
-import { answerQuestion, askQuestion, deleteGame, deleteQuestion, logGame, masterGoal, setGoal } from "@/user-data";
+import { answerQuestion, askQuestion, deleteGame, deleteQuestion, gameNotes, logGame, masterGoal, saveGameNote, setGoal } from "@/user-data";
 
 /** Tickets 25–28: practice goals, the game log, open questions and cooldowns (D26, D27). */
 let dir: string;
@@ -126,5 +126,18 @@ describe("Cooldowns", () => {
     writeFileSync(path, JSON.stringify(catalog));
     expect(kb().matchup(KEY, "orianna").cooldowns).toEqual([[], [spell]]);
     expect(kb().matchup(KEY, "syndra").cooldowns).toEqual([[spell], []]);
+  });
+});
+
+describe("Notes on a collected game", () => {
+  it("are saved once per game, replaced, and deleted when emptied", () => {
+    const note = { game: "BR1_1", matchup: KEY, date: "2026-12-20" };
+    saveGameNote(dir, { ...note, text: " Bad first back. " }, day("2026-12-27"));
+    saveGameNote(dir, { ...note, game: "BR1_2", text: "Other" }, day("2026-12-27"));
+    expect(gameNotes(dir)[0]).toEqual({ ...note, lane: "mid", text: "Bad first back.", updatedAt: "2026-12-27" });
+    saveGameNote(dir, { ...note, text: "Lost level 2." }, day("2026-12-28"));
+    expect(gameNotes(dir).map((n) => n.text).sort()).toEqual(["Lost level 2.", "Other"]);
+    saveGameNote(dir, { ...note, text: "  " });
+    expect(gameNotes(dir).map((n) => n.game)).toEqual(["BR1_2"]);
   });
 });

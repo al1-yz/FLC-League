@@ -23,6 +23,7 @@ import {
   conceptFile,
   conflictEntry,
   focusChampionsFile,
+  referencePlayersFile,
   looseArchetypeMatchupFile,
   looseInsight,
   looseTerm,
@@ -199,6 +200,12 @@ export type KnowledgeBase = {
   profile(id: ChampionId): ChampionProfile;
   matchupsFor(focus: ChampionId, lane: Lane): MatchupSummary[];
   focusChampions(lane: Lane): FocusChampion[];
+  /** Groups of reference players, by priority (D28.7). */
+  referencePlayers(lane: Lane): string[][];
+  /** Names from the Catalog; the id itself when it isn't known. */
+  itemName(id: number): string;
+  runeName(id: number): string;
+  spellName(id: number): string;
   mastery(champion: ChampionId): MasteryView;
   /** The user's practice goals, one entry per phase in order (D26.1). */
   goals(): GoalPhaseView[];
@@ -264,6 +271,9 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
     };
   };
 
+  const referencesPath = join(contentDir, "config", "reference-players.yaml");
+  const references = referencePlayersFile.safeParse(existsSync(referencesPath) ? (readYaml(referencesPath) ?? {}) : {});
+  if (!references.success) report("config/reference-players.yaml", "R-SHAPE", `Not a valid list of reference players: ${references.error.issues[0]?.message}`);
   const focus = focusChampionsFile.parse(readYaml(join(contentDir, "config", "focus-champions.yaml")));
 
   const archetypesPath = join(contentDir, "config", "archetypes.yaml");
@@ -757,6 +767,10 @@ export function loadKnowledgeBase(contentDir: string): { kb: KnowledgeBase; repo
         return { phase, label, ...(current && { current }), history: mine.filter((g) => g.endedAt).reverse() };
       });
     },
+    referencePlayers: (lane) => (references.success ? references.data[lane] : []),
+    itemName: (id) => catalog.items.find((i) => i.id === String(id))?.name ?? `Item ${id}`,
+    runeName: (id) => catalog.runes.find((r) => r.id === String(id))?.name ?? `Rune ${id}`,
+    spellName: (id) => catalog.summonerSpells.find((s) => s.id === String(id))?.name ?? `Spell ${id}`,
     focusChampions(lane) {
       return focus[lane].map((id) => ({ id, name: champion(id).name, lane }));
     },

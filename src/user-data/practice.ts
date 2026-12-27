@@ -128,3 +128,17 @@ export function deleteQuestion(dir: string, id: string): Result {
   writeList(dir, "questions.yaml", questions.filter((q) => q.id !== id));
   return { ok: true };
 }
+
+/** "What decided it?" on one collected game (D28.12). The collector keeps noted games when it deletes old ones. */
+export type GameNoteRecord = { game: string; lane: Lane; matchup: string; date: string; text: string; updatedAt: string };
+
+export const gameNotes = (dir: string) => readList<GameNoteRecord>(dir, "game-notes.yaml");
+
+/** Saves the note of a game; an empty text deletes it. */
+export function saveGameNote(dir: string, note: Pick<GameNoteRecord, "game" | "matchup" | "date" | "text">, now = new Date()): Result {
+  const lane = note.matchup.split("/")[0] as Lane;
+  const others = gameNotes(dir).filter((n) => n.game !== note.game || n.lane !== lane);
+  const text = note.text.trim();
+  writeList(dir, "game-notes.yaml", text ? [...others, { ...note, lane, text, updatedAt: date(now) }] : others);
+  return { ok: true };
+}

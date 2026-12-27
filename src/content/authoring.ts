@@ -149,6 +149,9 @@ export const files = {
     })
     .describe("sources/<sourceId>.yaml"),
   "focus-champions": z.strictObject({ mid: z.array(z.string()).default([]), bot: z.array(z.string()).default([]) }).describe("config/focus-champions.yaml"),
+  "reference-players": z
+    .strictObject({ mid: z.array(z.array(z.string())).default([]), bot: z.array(z.array(z.string())).default([]) })
+    .describe("config/reference-players.yaml: groups of Leaguepedia player names; a later group counts only when nobody above has a game."),
   archetypes: z.array(z.strictObject({ id, name: z.string() })).describe("config/archetypes.yaml"),
   skins: z.record(z.string(), z.string()).describe("config/skins.yaml: champion id to exact Data Dragon skin name."),
   "section-concepts": z
@@ -164,7 +167,7 @@ export function shapeFor(path: string): keyof typeof files | undefined {
   if (p.startsWith("champions/")) return "champion";
   if (p.startsWith("concepts/")) return "concept";
   if (p.startsWith("sources/")) return "source";
-  const config = /^config\/(focus-champions|archetypes|skins|section-concepts)\.yaml$/.exec(p);
+  const config = /^config\/(focus-champions|reference-players|archetypes|skins|section-concepts)\.yaml$/.exec(p);
   return config ? (config[1] as keyof typeof files) : undefined;
 }
 

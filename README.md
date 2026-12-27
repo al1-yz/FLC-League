@@ -71,8 +71,9 @@ Then download champion names, icons and splash art from Riot's Data Dragon into 
 npm run catalog:refresh
 ```
 
-To collect ranked games, add a personal Riot key to `.env.local` as `RIOT_API_KEY` and run the
+To collect ranked games and pro games (from Leaguepedia), add a personal Riot key to `.env.local` as `RIOT_API_KEY` and run the
 command below. It stops after an hour, or whenever you press Ctrl+C, and continues from there next time.
+Pro games alone, which need no key: `npm run games:collect -- --only pro`.
 
 ```bash
 npm run games:collect

@@ -74,6 +74,7 @@ async function main() {
       return { key: "QWER"[i], name: spell.name, cooldowns, ...(charges > 1 && Math.max(...cooldowns, 0) <= 5 && { charges }) };
     });
   const items = (await getJson<{ data: Record<string, { name: string }> }>(`${cdn}/data/en_US/item.json`)).data;
+  const summonerSpells = (await getJson<{ data: Record<string, { key: string; name: string }> }>(`${cdn}/data/en_US/summoner.json`)).data;
   const runeTrees = await getJson<DDRuneTree[]>(`${cdn}/data/en_US/runesReforged.json`);
 
   const focus = await readYaml<Record<string, string[]>>(join(contentDir, "config", "focus-champions.yaml"), {});
@@ -133,6 +134,7 @@ async function main() {
       })
       .sort((a, b) => a.id.localeCompare(b.id)),
     items: Object.entries(items).map(([id, item]) => ({ id, name: item.name })),
+    summonerSpells: Object.values(summonerSpells).map((s) => ({ id: s.key, name: s.name })),
     runes: runeTrees.flatMap((tree) => [
       { id: String(tree.id), name: tree.name },
       ...tree.slots.flatMap((slot) => slot.runes.map((r) => ({ id: String(r.id), name: r.name }))),

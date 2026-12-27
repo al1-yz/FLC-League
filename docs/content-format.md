@@ -21,6 +21,7 @@ All content lives in a separate, private folder. The app finds it through `LOLME
 │   └── splash/<championId>.jpg           # Focus Champions only
 ├── config/
 │   ├── focus-champions.yaml
+│   ├── reference-players.yaml
 │   ├── archetypes.yaml
 │   ├── skins.yaml
 │   └── section-concepts.yaml
@@ -36,7 +37,8 @@ All content lives in a separate, private folder. The app finds it through `LOLME
     ├── mastery.yaml
     ├── goals.yaml
     ├── games.yaml
-    └── questions.yaml
+    ├── questions.yaml
+    └── game-notes.yaml
 ```
 
 ### Who writes what
@@ -103,6 +105,16 @@ homeLink: https://stats.example.com
 # The champions the user plays, per Lane. Every Matchup needs at least one of them.
 mid: [akali, orianna, zed]
 bot: [ezreal, kaisa]
+```
+
+```yaml file=config/reference-players.yaml
+# Whose pro games to copy from, by their exact Leaguepedia name. Each list is a group: the next group
+# is used only when nobody above it played the Matchup.
+mid:
+  - [Chovy]
+  - [Faker, Bdd]
+bot:
+  - [Ruler]
 ```
 
 ```yaml file=config/archetypes.yaml

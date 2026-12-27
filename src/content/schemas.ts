@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SECTIONS } from "./domain";
+import { SECTIONS } from "./domain.ts";
 
 const sectionIds = SECTIONS.map((s) => s.id) as [string, ...string[]];
 
@@ -48,6 +48,15 @@ export const catalogFile = z.object({
     }),
   ),
   items: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+  runes: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+  /** Flash, Teleport and the rest. Missing in Catalogs refreshed before 2026-12-27. */
+  summonerSpells: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+});
+
+/** Reference players per Lane, in groups: the next group counts only when nobody above has a game (D28.7). */
+export const referencePlayersFile = z.object({
+  mid: z.array(z.array(z.string())).default([]),
+  bot: z.array(z.array(z.string())).default([]),
 });
 
 export const focusChampionsFile = z.object({

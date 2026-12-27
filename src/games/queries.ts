@@ -1,7 +1,8 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { MatchupKey } from "../content/domain.ts";
+import type { Lane, MatchupKey } from "../content/domain.ts";
 import { GAP_MINUTE, STOMP_LIMITS, type Gaps, type Server, type Tier } from "./rules.ts";
-import { openForReading } from "./store.ts";
+import type { GameSheet } from "./sheet.ts";
+import { openForReading, unpackSheet } from "./store.ts";
 
 export type GameOrder = keyof Gaps;
 /** `ahead`: the champion being viewed led in the gap that made the game a Stomp. */
@@ -27,6 +28,48 @@ export type GameRow = {
   lpOf?: string;
 };
 export type GameList = { total: number; games: GameRow[] };
+
+/** A pro game in a list, seen from the champion being viewed. */
+export type ProRow = {
+  id: string;
+  date: string;
+  patch: string;
+  won: boolean;
+  /** Missing when the game has no minute-by-minute data. */
+  gaps?: Gaps;
+  minute?: number;
+  /** Yours first. */
+  players: [string, string];
+  teams: [string, string];
+  tournament: string;
+  pageUrl: string;
+  videoUrl?: string;
+};
+export type ProList = {
+  /** Reference players' games: the first group with any game of this Matchup. */
+  reference: ProRow[];
+  /** The names whose games are shown, and those of higher priority without one. */
+  shown: string[];
+  missing: string[];
+  others: ProRow[];
+  total: number;
+};
+
+/** One game with everything known about it, from the side of the champion being viewed (index 0). */
+export type GameDetail = {
+  id: string;
+  date: string;
+  patch: string;
+  minutes: number;
+  won: boolean;
+  server?: Server;
+  tier?: Tier;
+  exactTier: boolean;
+  lp?: number;
+  lpOf?: string;
+  pro?: Pick<ProRow, "players" | "teams" | "tournament" | "pageUrl" | "videoUrl">;
+  sheet?: GameSheet;
+};
 export type LastRun = { endedAt: string; lanes: number };
 
 const LIST_SIZE = 50;
@@ -39,6 +82,27 @@ type StoredGame = {
   match_id: string; a: string; date: string; patch: string; server: Server; winner: 0 | 1;
   gold: number; cs: number; xp: number; gap_minute: number; tier: Tier; lp: number | null; lp_of: string | null; tier_exact: number;
 };
+
+type StoredPro = { player_a: string; player_b: string; team_a: string; team_b: string; tournament: string; page_url: string; video_url: string | null };
+
+/** Side 0 is champion A, side 1 is champion B; the viewed champion comes first. */
+type Side = 0 | 1;
+const first = <T>([a, b]: [T, T], side: Side): [T, T] => (side === 0 ? [a, b] : [b, a]);
+const turn = (gaps: Gaps, side: Side): Gaps => (side === 0 ? gaps : { gold: -gaps.gold, cs: -gaps.cs, xp: -gaps.xp });
+const proOf = (g: StoredPro, side: Side) => ({
+  players: first([g.player_a, g.player_b], side),
+  teams: first([g.team_a, g.team_b], side),
+  tournament: g.tournament,
+  pageUrl: g.page_url,
+  ...(g.video_url && { videoUrl: g.video_url }),
+});
+const turnSheet = (s: GameSheet, side: Side): GameSheet =>
+  side === 0
+    ? s
+    : {
+        teams: first(s.teams, 1), gold: first(s.gold, 1), cs: first(s.cs, 1), xp: first(s.xp, 1), teamGold: s.teamGold.map((g) => -g), levels: first(s.levels, 1),
+        bought: first(s.bought, 1), sold: first(s.sold, 1), skills: first(s.skills, 1), kills: s.kills, runes: first(s.runes, 1), spells: first(s.spells, 1),
+      };
 
 /** Answers questions about collected games. Everything is empty until something was collected. */
 export function openGames(contentDir: string) {
@@ -57,7 +121,7 @@ export function openGames(contentDir: string) {
     const [a, b] = pair.split("--");
     // Gaps are stored as A minus B; from B's side every sign turns around.
     const sign = perspective === a ? 1 : -1;
-    const filter = `lane = ? AND a = ? AND b = ? AND gold IS NOT NULL ${server ? "AND server = ?" : ""} AND ${where.replaceAll(":sign", String(sign))}`;
+    const filter = `lane = ? AND a = ? AND b = ? ${server ? "AND server = ?" : ""} AND ${where.replaceAll(":sign", String(sign))}`;
     const values = [lane, a, b, ...(server ? [server] : [])];
     return read({ total: 0, games: [] }, (db) => {
       const { total } = db.prepare(`SELECT count(*) total FROM game WHERE ${filter}`).get(...values) as { total: number };
@@ -85,11 +149,68 @@ export function openGames(contentDir: string) {
   return {
     /** Challenger games whose lane stayed close, highest LP first (FR-017). */
     challenger: (matchup: MatchupKey, perspective: string, { server }: { server?: Server } = {}) =>
-      list(matchup, perspective, `kind = 'solo' AND tier = 'CHALLENGER' AND NOT ${IS_STOMP}`, "lp DESC", server),
+      list(matchup, perspective, `gold IS NOT NULL AND kind = 'solo' AND tier = 'CHALLENGER' AND NOT ${IS_STOMP}`, "lp DESC", server),
 
     /** Games where one laner got crushed, biggest gap first (FR-018). */
     stomps: (matchup: MatchupKey, perspective: string, { server, order = "gold", lane }: { server?: Server; order?: GameOrder; lane?: LaneFilter } = {}) =>
-      list(matchup, perspective, `${IS_STOMP}${lane ? ` AND (${DECIDING}) * :sign ${lane === "ahead" ? ">" : "<"} 0` : ""}`, `abs(${order}) DESC`, server),
+      list(matchup, perspective, `kind IN ('solo', 'own') AND ${IS_STOMP}${lane ? ` AND (${DECIDING}) * :sign ${lane === "ahead" ? ">" : "<"} 0` : ""}`, `abs(${order}) DESC`, server),
+
+    /** Pro games since a day, reference players first (FR-016). */
+    pro(matchup: MatchupKey, perspective: string, { groups, since }: { groups: string[][]; since: string }): ProList {
+      const [lane, pair] = matchup.split("/");
+      const [a, b] = pair.split("--");
+      const side = perspective === a ? 0 : 1;
+      const rows = read<ProRow[]>([], (db) =>
+        (db.prepare("SELECT * FROM game JOIN pro USING (match_id, lane) WHERE lane = ? AND a = ? AND b = ? AND kind = 'pro' AND date >= ? ORDER BY date DESC, match_id").all(lane, a, b, since) as (StoredGame & StoredPro)[]).map((g) => ({
+          id: g.match_id,
+          date: g.date,
+          patch: g.patch,
+          won: g.winner === side,
+          ...(g.gold !== null && { gaps: turn({ gold: g.gold, cs: g.cs, xp: g.xp }, side) }),
+          ...(g.gold !== null && g.gap_minute < GAP_MINUTE && { minute: g.gap_minute }),
+          ...proOf(g, side),
+        })),
+      );
+      // Only a reference player on the viewed champion is a reference; on the other side it is one more pro game.
+      const group = groups.findIndex((names) => rows.some((r) => names.includes(r.players[0])));
+      const shown = group < 0 ? [] : groups[group];
+      // Below, a reference player on the opponent's champion comes first: that is the lane to survive.
+      const rank = (r: ProRow) => {
+        const at = groups.findIndex((names) => names.includes(r.players[1]));
+        return at < 0 ? groups.length : at;
+      };
+      const isReference = (r: ProRow) => shown.includes(r.players[0]);
+      return {
+        reference: rows.filter(isReference),
+        shown: shown.filter((name) => rows.some((r) => r.players[0] === name)),
+        missing: groups.slice(0, group < 0 ? undefined : group).flat(),
+        others: rows.filter((r) => !isReference(r)).sort((x, y) => rank(x) - rank(y)),
+        total: rows.length,
+      };
+    },
+
+    game(id: string, lane: Lane, perspective: string): GameDetail | undefined {
+      return read<GameDetail | undefined>(undefined, (db) => {
+        const g = db.prepare("SELECT * FROM game LEFT JOIN pro USING (match_id, lane) WHERE match_id = ? AND lane = ?").get(id, lane) as (StoredGame & { b: string; minutes: number } & Partial<StoredPro>) | undefined;
+        if (!g || (perspective !== g.a && perspective !== g.b)) return undefined;
+        const side = perspective === g.a ? 0 : 1;
+        const stored = db.prepare("SELECT data FROM sheet WHERE match_id = ? AND lane = ?").get(id, lane) as { data: Uint8Array } | undefined;
+        return {
+          id,
+          date: g.date,
+          patch: g.patch,
+          minutes: g.minutes,
+          won: g.winner === side,
+          ...(g.server && { server: g.server }),
+          ...(g.tier && { tier: g.tier }),
+          exactTier: Boolean(g.tier_exact),
+          ...(g.lp !== null && { lp: g.lp }),
+          ...(g.lp_of !== null && { lpOf: g.lp_of }),
+          ...(g.player_a && { pro: proOf(g as StoredPro, side) }),
+          ...(stored && { sheet: turnSheet(unpackSheet(stored.data), side) }),
+        };
+      });
+    },
 
     lastRun: () =>
       read<LastRun | undefined>(undefined, (db) => {
