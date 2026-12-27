@@ -4,13 +4,13 @@
 
 **Blocked by:** #02, #05, #06, #08, #11, #12, #15, #16
 
-**Status:** in progress (only V2's Conflict is left, blocked by #15)
+**Status:** done
 
 - [x] Theme applied consistently across all page types
 - [x] Every page opens in under 1 second (SC-009)
 - [x] Offline end-to-end test passes (SC-010)
 - [x] README written; contains no collected content
-- [x] Quickstart V1–V9, SC-003 and SC-004 results recorded (V2 partial, see below)
+- [x] Quickstart V1–V9, SC-003 and SC-004 results recorded
 
 ## Comments
 
@@ -25,3 +25,4 @@
   - **V5** pass: Verdict saved to `me/verdicts.yaml` with Patch 16.23 and date; persistence across restart is covered by the Verdict e2e. Test Verdict removed afterwards. **V6** removed (D25.3). **V7** pass: Wave management article, no Patch, "Applied in" links to `#early-game` on 15 Matchups including Orianna vs Syndra.
   - **SC-003** pass: home → Mid lane menu → Orianna → "vs Syndra" = 2 clicks. **SC-004** pass: difficulty + Update verdict = 2 clicks, saved in 0.7 s.
   - Quickstart table updated for D22.1 (18 Sections), D23.6 (optional Patch) and D25.3 (no review).
+- 2026-12-26 (Claude): **V2** now passes. With #15 collected, Orianna vs Syndra covers 17 of 18 Sections with Insights, shows 3 Conflicts side by side ("Coaches disagree") and has a LoLalytics Reference in Statistics. `/validation` is clean and 100 unit tests pass. Ticket closed.

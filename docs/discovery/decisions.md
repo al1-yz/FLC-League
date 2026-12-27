@@ -204,3 +204,24 @@ Ideas A–G from a Dopa stream (no transcript stored); the takeaways note was mo
 - **D25.4** **Top bar: Search on the right, nothing else.** The Patch and the review count are removed; the right side uses the same style as the navigation items. A content problem still shows a warning link next to Search, but only while there is one, so with clean content only Search shows. Supersedes the Patch part of D16.2/D17.1.
 - **D25.5** The Lane menus close after you pick a champion, even with the pointer still over them.
 - **D25.6** `matchups/mid/syndra--zed.yaml` is deleted (supersedes D23.4): neither champion is a Focus Champion, and its Zed lessons are in the Assassin–Control Mage Archetype Matchup. The content now loads with no issues.
+
+## Round 10 — ideas from the remaining Sources — 2026-12-26
+
+- **D26.1** **Practice goals.** One goal per phase (early, mid, late), kept in `me/`, shown on Before the game, and swapped out when mastered. The Verdict asks whether each was met, partly met or missed. From Veigar v2's timeline method and Coach Mysterias' one objective per game. Amendment to feature 001.
+- **D26.2** **Plan or execution.** The Verdict gets an optional one-click answer: the plan worked, the plan was wrong, or the execution was wrong (Coach Mysterias). Recording a Verdict must stay under 30 seconds (SC-004).
+- **D26.3** **Open questions.** The user can write a question on a Matchup. It's a kind of Me note, listed at the top of the Matchup and on Before the game until the user writes its answer.
+- **D26.4** **Opponent cooldowns.** The Catalog refresh also stores each champion's base Q/W/E/R cooldowns per rank from Data Dragon. The Matchup and Before the game pages show the Opponent's, with a note that ability haste lowers them. No network at runtime (FR-040 unchanged).
+- **D26.5** **Reference games** join the stomp finder (D22.9) in feature 002's scope: high-elo games of a Matchup to compare wave management and ability use with. Details belong to the 002 spec.
+- **D26.6** Faker's champion in Young's Knight vs T1 video is **Locke**, so the Matchup is Locke–Orianna. Collected from that video.
+- **D26.7** Orianna–Syndra (ticket 15) was collected in another session: 34 Insights, 3 Conflicts and a LoLalytics Reference.
+
+## Round 11 — details of the D26 features — 2026-12-26
+
+- **D27.1** **Game log.** "Goal met?" (D26.1) and "plan or execution?" (D26.2) belong to one game, so they go in a log entry per game, not on the Verdict, which stays one overall opinion per Patch. One "After the game" form saves both; everything beyond the Verdict is optional.
+- **D27.2** **Goals are for the role**, one set for every champion: at most one current goal per phase.
+- **D27.3** A goal is **free text** with an optional link to a General Concept.
+- **D27.4** Goals are set and marked mastered on the **home page**; past goals stay as history. Before the game only shows them.
+- **D27.5** An answered question leaves the open list and **stays on the Matchup with its answer**. A question may be attached to a Section.
+- **D27.6** The Matchup page shows **both champions'** cooldowns, since trading cooldowns means comparing them; Before the game shows only the Opponent's.
+- **D27.7** Locke's primary Archetype is **Assassin**.
+- **D27.8** The D26 features are built before the feature 002 spec.
