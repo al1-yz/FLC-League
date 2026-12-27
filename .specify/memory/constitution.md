@@ -1,8 +1,10 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.1 → 1.1.0 (MINOR: Principle I expanded — an Insight may credit several
+- Version change: 1.1.0 → 1.2.0 (MINOR: Principle II allows Leaguepedia's public API, Principle III
+  allows pro players' names and the user's own games, D28.9, D28.15, D28.16)
+- Previous: 1.0.1 → 1.1.0 (MINOR: Principle I expanded — an Insight may credit several
   Sources when they converge, D24.1–D24.4)
-- Previous: 1.0.0 → 1.0.1 (PATCH: product renamed LoLMechs → FLC, D16.1)
+- Earlier: 1.0.0 → 1.0.1 (PATCH: product renamed LoLMechs → FLC, D16.1)
 -->
 
 # FLC Constitution
@@ -25,7 +27,9 @@ low-risk side of copyright (docs/research/data-sources.md, D2.1).
 
 - Automated data access is permitted ONLY to the official Riot API and Data Dragon, within Riot's
   policies, including showing Riot's "not endorsed" disclaimer and using a Riot-issued key.
-- Third-party websites MUST NOT be scraped or accessed by automated means.
+- The one exception is Leaguepedia's public API, for official tournament games only: credited, within
+  its limits, and never by scraping its pages.
+- Other third-party websites MUST NOT be scraped or accessed by automated means.
 - Third-party numbers (e.g. LoLalytics) MAY be hand-recorded only as a Third-party Reference:
   credited, dated, and NEVER combined with our own statistics into one figure.
 
@@ -38,7 +42,10 @@ has the needed data; several third-party sites explicitly forbid scraping (D4.6)
 - Every statistic MUST show its sample size. Below the minimum sample (initially 100 games) the
   app MUST show "insufficient data" instead of a number.
 - Statistics combined across patches MUST be labeled with the patch range (e.g. "16.20–16.22").
-- Player identifiers (PUUIDs) MUST NOT be stored; only totals and match IDs.
+- Solo queue players MUST stay anonymous: no names and no player identifiers (PUUIDs) are stored,
+  only match IDs, totals and what happened in the lane. Pro players' names in official tournament
+  games MAY be stored.
+- The user's own games MAY be kept at any rank, marked as theirs, and MUST NOT count in statistics.
 
 Rationale: matchup samples are small (D3.10); a confident-looking number from 12 games teaches
 the wrong lesson.
@@ -88,7 +95,7 @@ safe.
   except as short "support influence" notes.
 - Language: UI and stored Insights in English, linking to original-language Sources.
 - Out of scope: top, jungle and support matchups; public hosting; monetization; AI chat; ranks
-  below Emerald.
+  below Emerald, except the user's own games.
 
 ## Development Workflow
 
@@ -107,4 +114,4 @@ safe.
   materially expanded principles/sections, PATCH for clarifications.
 - Riot's policies MUST be re-checked before each major build phase (policy drift risk).
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-04 | **Last Amended**: 2026-12-02
+**Version**: 1.2.0 | **Ratified**: 2026-11-04 | **Last Amended**: 2026-12-27

@@ -225,3 +225,39 @@ Ideas A–G from a Dopa stream (no transcript stored); the takeaways note was mo
 - **D27.6** The Matchup page shows **both champions'** cooldowns, since trading cooldowns means comparing them; Before the game shows only the Opponent's.
 - **D27.7** Locke's primary Archetype is **Assassin**.
 - **D27.8** The D26 features are built before the feature 002 spec.
+
+## Round 12 — Feature 002: games and statistics — 2026-12-27
+
+Measured first with the user's key: 149 ranked games on BR, EUW and KR, all Patch 16.24 (81 Mid or Bot lanes with a Focus Champion). Details in `docs/research/data-sources.md` (d).
+
+**Scope**
+- **D28.1** The game lists and our own statistics are built in the **same feature**.
+- **D28.2** **No replays.** Other players' replays are limited to ten downloads an hour, expire each Patch and need the player's name. A game is studied through its **game sheet** instead, so the app never looks up player names.
+- **D28.3** **China is not possible**: Riot's API has no Chinese server. Servers stay BR, EUW and KR (D3.11).
+- **D28.4** Collecting is a **command the user runs**: one hour by default, continuing where the last run stopped, one run covering all three servers. It covers all six Focus Champions against every Opponent.
+
+**Games**
+- **D28.5** **Stomp** = at 15 minutes the two laners are at least **1,500 gold, 40 CS or 1,500 XP** apart; one is enough. Every list shows all three gaps and can be ordered by any of them. The user kept 1,500 gold (half an item) over a stricter 2,500, and asked for CS to count: 40 CS is a lot in high elo. The XP limit is Claude's proposal. In 174 sampled lanes: 32%, 7% and 18% reach each limit, 38% at least one.
+- **D28.6** Solo queue **reference games** are **Challenger only**, highest LP first, with the server shown, and not stomps.
+- **D28.7** **Pro games** come first as references: Chovy, Faker, Knight and Bdd for Mid; Ruler, Viper and Gumayusi for Bot. Other pros in the same Matchup are listed below them, separately.
+- **D28.8** A Matchup lists pro games of the **last 12 months**. General Concepts may have **older pro games, from 2023 on**, attached by hand with a note on what to look at, mostly from the players of D28.7.
+- **D28.9** The user's **own games** are included (ranked solo queue only) at any rank, marked as theirs, and never counted in statistics. The Riot ID lives only in `.env.local` (`RIOT_ID`). Filling in the game log automatically is a later feature.
+- **D28.10** Games and statistics have their **own page** per Matchup (Pro, Challenger, Stomps, Yours). The Matchup page only links to it: the user doesn't want longer pages.
+- **D28.11** A **game sheet** shows the gold, CS and XP gap per minute, when each laner reached levels 2, 3, 6 and 11, first back and item order, runes, summoner spells, skill order, lane kills and deaths, and the video link when a pro game has one.
+- **D28.12** Each game has a **"What decided it?"** note (Dopa's stomp review). One of the user's own games can be **compared** with a reference game on the same charts (Coach Mysterias's review); built last.
+
+**Statistics**
+- **D28.13** Each Matchup shows win rate, average gold, CS and XP gap at 15 minutes, and win rate by game length.
+- **D28.14** **Statistical difficulty** from the champion's win rate: 1 at 53% or more, 2 from 51%, 3 from 49%, 4 from 47%, 5 below. Hidden under 100 games and never blended with the Verdict (D3.5, D3.10).
+
+**Sources and storage**
+- **D28.15** **Leaguepedia** may be read automatically through its public API, credited. This amends constitution II.
+- **D28.16** **Pro players' names** in official tournament games may be stored and shown. Solo queue players stay anonymous. This amends D3.12.
+- **D28.17** **gol.gg and LoLalytics**: links and hand-copied, credited numbers only. Neither gives permission to collect automatically.
+- **D28.18** A game sheet is kept for **every** game with a Focus Champion, since D29 needs item timings from all of them (first agreed only for listed games, then widened). Other games keep one line for Archetype figures. Solo queue games more than three Patches old are deleted; pro and own games stay.
+- **D28.19** Game-length groups: under 25, 25–30, 30–35 and over 35 minutes.
+
+## Next feature idea: path to victory — 2026-12-27
+
+- **D29.1** After feature 002, **Claude analyses the collected games** to find what changes a Matchup's odds and builds a "path to victory" from it. The user's example: Orianna wins 39% against a champion, but 45% once she finishes a certain item. To be discussed in its own round (feature 003).
+- **O** To settle then: how to avoid mistaking a lead for a cause (players who finish an item early are often already ahead, so games must be compared at a similar gold gap); how many games a branch needs; where the result is shown. The analysis happens outside the app (constitution V: no AI inside it).

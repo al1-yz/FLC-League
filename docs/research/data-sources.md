@@ -224,3 +224,27 @@ General copyright principles (UNVERIFIED as applied to you — not legal advice)
 7. **Third-party numbers:** is hand-copying LoLalytics values into your notes acceptable to you given no ToS was found (robots `Allow: /`, content-signals header)? Do you want U.GG's ToS checked manually in your browser (bot wall blocked me)?
 8. **Policy drift:** Riot policies say developers "must remain up to date"; API Terms dated 2013, Policies dated 2025-05-29. Re-check before each major build phase.
 9. **Unofficial deps:** Community Dragon and Leaguepedia Cargo can change schema without notice; OP.GG MCP data-use terms unstated.
+
+---
+
+## (d) Feature 002 update — 2026-12-27
+
+**Riot API, measured with the personal key** (275 requests, 149 ranked games from Challenger, Diamond II and Emerald II players on BR, EUW and KR, all Patch 16.24):
+- The three servers are limited separately (20 requests per second and 100 per two minutes each): three parallel runs of 85–96 requests had no refusal.
+- The timeline has one frame per minute, with gold, XP, CS and level per player, plus skill, item, kill and plate events.
+- 81 Mid or Bot lanes had a Focus Champion (a game can count twice). Gold gap between the laners at 15 minutes: 37% reached 1,500, about 17% reached 2,000 and 7% reached 2,500.
+- A second sample the same day (174 Mid and Bot lanes, any champion, Grandmaster, Diamond I and Emerald I): 1,500 gold 32%, 40 CS 7%, 1,500 XP 18%, at least one of them 38%.
+- Average sizes: match about 80 KB, timeline about 730 KB, the two laners' data kept as a game sheet about 7 KB.
+- ESTIMATE from these: about 3,000 lanes with a Focus Champion per hour over the three servers.
+- `teamPosition` and per-player rank: a match has no rank or LP, so both come from the player it was found through.
+
+**Replays:** Riot's 26.21 patch notes limit downloads to ten an hour, own or other players' (https://www.leagueoflegends.com/news/game-updates/league-of-legends-patch-26-21-notes/). The client lists a player's last 20 games and replays expire with the Patch (https://support.riotgames.com/en-us/league-of-legends/gameplay/replays-faq-pro-tips). Not checked for 26.22–26.24.
+
+**Leaguepedia** (https://lol.fandom.com/wiki/Help:Leaguepedia_API):
+- Public query API, offered "as a courtesy"; it advises a free login because of rate limits. Our few logged-out queries worked.
+- 2026 games of Chovy, Faker, Knight and Bdd on Orianna, Ahri or Akali: 122, over 45 pairings. 40 have a video link; 90 have the ID that leads to the full game and timeline data (one was opened: same format as the Riot API).
+- In that game `teamPosition` was wrong for tournament games, so Leaguepedia's own role field must be used.
+
+**Oracle's Elixir** (https://oracleselixir.com/tools/downloads): free CSV files per year, updated every six hours. Not needed while Leaguepedia has the detail; an option for games without it.
+
+**gol.gg:** no public API or terms of use found; robots.txt blocks several bots and folders. Links and hand-copied numbers only.

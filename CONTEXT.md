@@ -91,6 +91,26 @@ _Avoid_: comment, annotation
 A statistic hand-recorded from a third-party Source (e.g. a LoLalytics win rate) with its sample size, rank filter, Patch and date; never combined with our own statistics.
 _Avoid_: external stat, scraped data
 
+**Stomp**:
+A game where the two laners were at least 1,500 gold, 40 CS or 1,500 XP apart at 15 minutes, whoever won the game.
+_Avoid_: blowout, free win
+
+**Reference Game**:
+A game worth copying from: a pro game, or a Challenger solo queue game whose lane stayed close.
+_Avoid_: example, VOD
+
+**Game Sheet**:
+What the app shows about one game's lane: gaps per minute, level timings, builds, skill order, kills.
+_Avoid_: replay, match details
+
+**Own Game**:
+A game the user played, collected at any rank and never counted in statistics. The Game Log is what the user wrote about a game; an Own Game is what Riot recorded.
+_Avoid_: my match
+
+**Statistical Difficulty**:
+How hard a Matchup is by our own win rate, from 1 to 5. Always separate from the Verdict.
+_Avoid_: difficulty score
+
 **Conflict**:
 Two Insights on the same topic whose claims contradict each other, in the same Matchup Section, General Concept or champion. Both are kept and shown; neither wins, and each says what the other holds.
 _Avoid_: disagreement, error

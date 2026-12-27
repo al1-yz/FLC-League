@@ -26,6 +26,7 @@ Matchup = {Champion A, Champion B} + Lane     (unordered; ≥1 is a Focus Champi
   ├── 0..1 Verdict (Me)
   ├── 0..n Games in the log (Me)
   ├── 0..n Questions (Me)
+  ├── Games (Pro | Challenger | Stomps | Own), each with a Game Sheet and 0..1 note
   └── Statistics (own totals + Third-party References)
 Archetype Matchup = (Archetype, Archetype, Lane)
   ├── Insights (authored)
@@ -53,9 +54,11 @@ Conflict ── links 2 Insights with the same subject + Section
 | I11 | Computed Archetype Matchup figures count each champion under its Primary Archetype only. | Decided (D2.3) |
 | I12 | Conflicting Insights are both kept and shown; neither is hidden or overridden. | Decided (D2.4) |
 | I13 | ~~Unreviewed Insights are displayed with an "Unreviewed" badge; rejected Insights are deleted.~~ Dropped: collected Insights are not reviewed. | Superseded (D25.3) |
-| I14 | No player identifiers (PUUIDs) are ever stored. | Decided (D3.12) |
+| I14 | No solo queue player's name or identifier (PUUID) is ever stored. Pro players' names in tournament games may be. | Decided (D3.12, D28.16) |
 | I15 | Every Matchup Insight is tagged with the side it is about (A, B or both). | Decided (D5.2) |
 | I16 | Each champion has exactly one Primary Archetype and at most one Secondary Archetype, from the approved list. | Decided (D5.8) |
 | I17 | A Conflict links exactly two Insights with the same subject and Section, and is created explicitly. | Decided (D5.7) |
 | I18 | Computed Archetype Matchup figures use all collected games in the Lane. | Decided (D5.6) |
 | I19 | A Bot Matchup's champions are whoever played the Bot position, regardless of Archetype. | Decided (D5.3) |
+| I20 | The user's own games and pro games never count in statistics. | Decided (D28.9) |
+| I21 | A game is counted once per Lane, however many collecting runs or players led to it. | Decided (D28.4) |
